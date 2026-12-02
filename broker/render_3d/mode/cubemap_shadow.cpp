@@ -181,7 +181,7 @@ namespace RayGene3D
 
       const auto& shadowmap_shadow_map = scope.shadow_map->CreateView("render_3d_shadowmap_shadow_map",
         Usage(USAGE_DEPTH_STENCIL),
-        { 0u, uint32_t(-1) }
+        { 0u, size_t(-1) }
       );
 
       const Pass::DSAttachment ds_attachments[] = {

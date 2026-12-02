@@ -277,7 +277,7 @@ PSOutput ps_main(PSInput input)
 
   const float3 global_illumination = gi_diffuse; //(gi_diffuse + gi_specular * factor) * occlusion;
 
-  output.target_0 = float4(emission + global_illumination, 1.0);
+  output.target_0 = float4(emission + 0*global_illumination, 1.0);
   output.target_1 = float4(albedo, metallic);
   output.target_2 = float4(0.5 * normal + 0.5, roughness);
 

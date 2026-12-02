@@ -153,6 +153,16 @@ endif()
 
 add_executable(${NAME}-demo ${SOURCE})
 
+# Xcode generator only: run the demo from the repo root (assets are relative to it)
+# with Metal API validation, so the Xcode Frame Debugger can attach.
+if(CMAKE_GENERATOR MATCHES "Xcode")
+  set_target_properties(${NAME}-demo PROPERTIES
+    XCODE_GENERATE_SCHEME ON
+    XCODE_SCHEME_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    XCODE_SCHEME_ENVIRONMENT "MTL_DEBUG_LAYER=1"
+  )
+endif()
+
 add_subdirectory(${NAME}-wrap)
 add_subdirectory(${NAME}-util)
 add_subdirectory(${NAME}-core)
