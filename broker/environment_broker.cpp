@@ -299,7 +299,7 @@ namespace RayGene3D
 
   void EnvironmentBroker::CreateBatch(uint32_t level)
   {
-    const auto argument_view = argument_list[level]->CreateView("environment_argument_view_" + std::to_string(level),
+    const auto& argument_view = argument_list[level]->CreateView("environment_argument_view_" + std::to_string(level),
       Usage(USAGE_ARGUMENT_LIST)
     );
 
@@ -327,7 +327,7 @@ namespace RayGene3D
       { Batch::Sampler::FILTERING_LINEAR, 0, Batch::Sampler::ADDRESSING_REPEAT, Batch::Sampler::COMPARISON_NEVER, {0.0f, 0.0f, 0.0f, 0.0f},-FLT_MAX, FLT_MAX, 0.0f },
     };
 
-    const auto constant_view = constant_data[level]->CreateView("environment_argument_view_" + std::to_string(level),
+    const auto& constant_view = constant_data[level]->CreateView("environment_argument_view_" + std::to_string(level),
       Usage(USAGE_CONSTANT_DATA)
     );
 
@@ -336,7 +336,7 @@ namespace RayGene3D
     };
 
 
-    const auto skybox_ri_view = level == 0
+    const auto& skybox_ri_view = level == 0
       ? skybox_cubemap->CreateView("environment_skybox_view_" + std::to_string(level),
         Usage(USAGE_SHADER_RESOURCE),
         { 0u, 1u }, //{ uint32_t(std::min(0, int32_t(quality) - int32_t(1u))), 1u},
@@ -344,7 +344,7 @@ namespace RayGene3D
         View::BIND_CUBEMAP_LAYER)
       : reflection_map->CreateView("environment_skybox_view_" + std::to_string(level),
         Usage(USAGE_SHADER_RESOURCE),
-        { 0u, level }, //{ uint32_t(std::min(0, int32_t(quality) - int32_t(1u))), 1u},
+        { level - 1u, 1u }, //{ uint32_t(std::min(0, int32_t(quality) - int32_t(1u))), 1u},
         { 0u, 6u },
         View::BIND_CUBEMAP_LAYER);
 
