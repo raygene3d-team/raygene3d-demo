@@ -496,9 +496,7 @@ namespace RayGene3D
       lightmaps_final.reset();
     }
 
-    Scope::Scope(const std::unique_ptr<Core>& core, const std::unique_ptr<Util>& util)
-      : core(core)
-      , util(util)
+    void Scope::BindBackbuffer()
     {
       const auto find_view_fn = [this](const std::shared_ptr<View>& view)
       {
@@ -513,6 +511,26 @@ namespace RayGene3D
         }
       };
       core->VisitView(find_view_fn);
+    }
+
+    void Scope::Resize()
+    {
+      BindBackbuffer();
+      DestroyColorTarget();
+      DestroyDepthTarget();
+      DestroyGBufferTarget0();
+      DestroyGBufferTarget1();
+      CreateColorTarget();
+      CreateDepthTarget();
+      CreateGBufferTarget0();
+      CreateGBufferTarget1();
+    }
+
+    Scope::Scope(const std::unique_ptr<Core>& core, const std::unique_ptr<Util>& util)
+      : core(core)
+      , util(util)
+    {
+      BindBackbuffer();
 
 
       prop_scene = util->GetStorage()->GetTree()->GetObjectItem("scene");

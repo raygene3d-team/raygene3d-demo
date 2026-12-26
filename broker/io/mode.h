@@ -30,7 +30,6 @@ THE SOFTWARE.
 #include "scope.h"
 
 #include <mikktspace/mikktspace.h>
-#include <meshoptimizer/src/meshoptimizer.h>
 #include <xatlas/xatlas.h>
 
 namespace RayGene3D

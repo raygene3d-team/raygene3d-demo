@@ -161,6 +161,7 @@ namespace RayGene3D
       glm::f32vec3 light_position{ -0.605f, 3.515f, 0.387f };
 
     protected:
+      void BindBackbuffer();
       void CreateColorTarget();
       void CreateDepthTarget();
       void CreateShadowMap();
@@ -250,6 +251,7 @@ namespace RayGene3D
 
     public:
       Scope(const std::unique_ptr<Core>& core, const std::unique_ptr<Util>& util);
+      void Resize();
       ~Scope();
     };
   }

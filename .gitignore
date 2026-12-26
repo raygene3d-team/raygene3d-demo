@@ -242,6 +242,7 @@ ModelManifest.xml
 .fake/
 
 #CMake
+/CMakeUserPresets.json
 out/*
 
 #dependecies

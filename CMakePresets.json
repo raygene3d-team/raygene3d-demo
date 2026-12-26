@@ -1,0 +1,105 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_RUNTIME_OUTPUT_DIRECTORY": "${sourceDir}/build/${presetName}/bin",
+        "CMAKE_ARCHIVE_OUTPUT_DIRECTORY": "${sourceDir}/build/${presetName}/lib"
+      }
+    },
+    {
+      "name": "windows",
+      "inherits": "base",
+      "architecture": "x64",
+      "condition": {"type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows"}
+    },
+    {
+      "name": "windows-vulkan",
+      "inherits": "windows",
+      "cacheVariables": {"RAYGENE_BACKENDS": "VULKAN"}
+    },
+    {
+      "name": "windows-dx11",
+      "inherits": "windows",
+      "cacheVariables": {"RAYGENE_BACKENDS": "DX11"}
+    },
+    {
+      "name": "windows-dx12",
+      "inherits": "windows",
+      "cacheVariables": {"RAYGENE_BACKENDS": "DX12"}
+    },
+    {
+      "name": "windows-ninja",
+      "inherits": "base",
+      "generator": "Ninja Multi-Config",
+      "condition": {"type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows"}
+    },
+    {
+      "name": "linux",
+      "inherits": "base",
+      "generator": "Ninja Multi-Config",
+      "condition": {"type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux"}
+    },
+    {
+      "name": "macos",
+      "inherits": "base",
+      "generator": "Xcode",
+      "condition": {"type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin"},
+      "cacheVariables": {"CMAKE_OSX_ARCHITECTURES": "arm64"}
+    },
+    {
+      "name": "macos-metal",
+      "inherits": "macos",
+      "cacheVariables": {"RAYGENE_BACKENDS": "METAL"}
+    },
+    {
+      "name": "macos-vulkan",
+      "inherits": "macos",
+      "cacheVariables": {"RAYGENE_BACKENDS": "VULKAN"}
+    }
+  ],
+  "buildPresets": [
+    {"name": "windows-debug", "configurePreset": "windows", "configuration": "Debug"},
+    {"name": "windows-release", "configurePreset": "windows", "configuration": "Release"},
+    {"name": "windows-vulkan-debug", "configurePreset": "windows-vulkan", "configuration": "Debug"},
+    {"name": "windows-vulkan-release", "configurePreset": "windows-vulkan", "configuration": "Release"},
+    {"name": "windows-dx11-debug", "configurePreset": "windows-dx11", "configuration": "Debug"},
+    {"name": "windows-dx11-release", "configurePreset": "windows-dx11", "configuration": "Release"},
+    {"name": "windows-dx12-debug", "configurePreset": "windows-dx12", "configuration": "Debug"},
+    {"name": "windows-dx12-release", "configurePreset": "windows-dx12", "configuration": "Release"},
+    {"name": "windows-ninja-debug", "configurePreset": "windows-ninja", "configuration": "Debug"},
+    {"name": "windows-ninja-release", "configurePreset": "windows-ninja", "configuration": "Release"},
+    {"name": "linux-debug", "configurePreset": "linux", "configuration": "Debug"},
+    {"name": "linux-release", "configurePreset": "linux", "configuration": "Release"},
+    {"name": "macos-debug", "configurePreset": "macos", "configuration": "Debug"},
+    {"name": "macos-release", "configurePreset": "macos", "configuration": "Release"},
+    {"name": "macos-metal-debug", "configurePreset": "macos-metal", "configuration": "Debug"},
+    {"name": "macos-metal-release", "configurePreset": "macos-metal", "configuration": "Release"},
+    {"name": "macos-vulkan-debug", "configurePreset": "macos-vulkan", "configuration": "Debug"},
+    {"name": "macos-vulkan-release", "configurePreset": "macos-vulkan", "configuration": "Release"}
+  ],
+  "workflowPresets": [
+    {"name": "windows-debug", "steps": [{"type": "configure", "name": "windows"}, {"type": "build", "name": "windows-debug"}]},
+    {"name": "windows-release", "steps": [{"type": "configure", "name": "windows"}, {"type": "build", "name": "windows-release"}]},
+    {"name": "windows-vulkan-debug", "steps": [{"type": "configure", "name": "windows-vulkan"}, {"type": "build", "name": "windows-vulkan-debug"}]},
+    {"name": "windows-vulkan-release", "steps": [{"type": "configure", "name": "windows-vulkan"}, {"type": "build", "name": "windows-vulkan-release"}]},
+    {"name": "windows-dx11-debug", "steps": [{"type": "configure", "name": "windows-dx11"}, {"type": "build", "name": "windows-dx11-debug"}]},
+    {"name": "windows-dx11-release", "steps": [{"type": "configure", "name": "windows-dx11"}, {"type": "build", "name": "windows-dx11-release"}]},
+    {"name": "windows-dx12-debug", "steps": [{"type": "configure", "name": "windows-dx12"}, {"type": "build", "name": "windows-dx12-debug"}]},
+    {"name": "windows-dx12-release", "steps": [{"type": "configure", "name": "windows-dx12"}, {"type": "build", "name": "windows-dx12-release"}]},
+    {"name": "windows-ninja-debug", "steps": [{"type": "configure", "name": "windows-ninja"}, {"type": "build", "name": "windows-ninja-debug"}]},
+    {"name": "windows-ninja-release", "steps": [{"type": "configure", "name": "windows-ninja"}, {"type": "build", "name": "windows-ninja-release"}]},
+    {"name": "linux-debug", "steps": [{"type": "configure", "name": "linux"}, {"type": "build", "name": "linux-debug"}]},
+    {"name": "linux-release", "steps": [{"type": "configure", "name": "linux"}, {"type": "build", "name": "linux-release"}]},
+    {"name": "macos-debug", "steps": [{"type": "configure", "name": "macos"}, {"type": "build", "name": "macos-debug"}]},
+    {"name": "macos-release", "steps": [{"type": "configure", "name": "macos"}, {"type": "build", "name": "macos-release"}]},
+    {"name": "macos-metal-debug", "steps": [{"type": "configure", "name": "macos-metal"}, {"type": "build", "name": "macos-metal-debug"}]},
+    {"name": "macos-metal-release", "steps": [{"type": "configure", "name": "macos-metal"}, {"type": "build", "name": "macos-metal-release"}]},
+    {"name": "macos-vulkan-debug", "steps": [{"type": "configure", "name": "macos-vulkan"}, {"type": "build", "name": "macos-vulkan-debug"}]},
+    {"name": "macos-vulkan-release", "steps": [{"type": "configure", "name": "macos-vulkan"}, {"type": "build", "name": "macos-vulkan-release"}]}
+  ]
+}

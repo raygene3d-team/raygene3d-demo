@@ -36,6 +36,54 @@ THE SOFTWARE.
 
 namespace RayGene3D
 {
+  void Render3DBroker::SetShadowType(ShadowType requested)
+  {
+    if (requested == HW_TRACED_SHADOW && !scope.core->GetDevice()->GetRayTracingSupported())
+    {
+      BLAST_LOG("Hardware tracing unavailable, using software-traced shadows");
+      requested = SW_TRACED_SHADOW;
+    }
+    shadow = requested;
+  }
+
+  void Render3DBroker::SetPipelineType(PipelineType requested)
+  {
+    if (requested == MESH_PIPELINE && !scope.core->GetDevice()->GetMeshShaderSupported())
+    {
+      BLAST_LOG("Mesh shaders unavailable, using IA");
+      requested = IA_PIPELINE;
+    }
+    pipeline = requested;
+  }
+
+  void Render3DBroker::CycleShadow()
+  {
+    switch (shadow)
+    {
+    case NO_SHADOW: shadow = CUBEMAP_SHADOW; break;
+    case CUBEMAP_SHADOW: shadow = SW_TRACED_SHADOW; break;
+    case SW_TRACED_SHADOW:
+      shadow = scope.core->GetDevice()->GetRayTracingSupported() ? HW_TRACED_SHADOW : NO_SHADOW;
+      break;
+    case HW_TRACED_SHADOW: shadow = NO_SHADOW; break;
+    }
+    Update();
+  }
+
+  void Render3DBroker::TogglePipeline()
+  {
+    const auto previous = pipeline;
+    SetPipelineType(previous == IA_PIPELINE ? MESH_PIPELINE : IA_PIPELINE);
+    if (previous != pipeline) Update();
+  }
+
+  void Render3DBroker::Resize()
+  {
+    mode.reset();
+    scope.Resize();
+    Update();
+  }
+
   void Render3DBroker::Update()
   {
     switch (shadow)
@@ -82,8 +130,8 @@ namespace RayGene3D
 
       auto compute_arg = reinterpret_cast<Batch::Compute*>(scope.compute_arguments->Map());
       {
-        compute_arg[0].grid_x = extent_x / 8u;
-        compute_arg[0].grid_y = extent_y / 8u;
+        compute_arg[0].grid_x = (extent_x + 7u) / 8u;
+        compute_arg[0].grid_y = (extent_y + 7u) / 8u;
         compute_arg[0].grid_z = 1u;
       }
       scope.compute_arguments->Unmap();

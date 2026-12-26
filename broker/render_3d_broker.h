@@ -61,12 +61,15 @@ namespace RayGene3D
     PipelineType pipeline{ IA_PIPELINE };
 
   public:
-    void SetShadowType(ShadowType shadow) { this->shadow = shadow; }
+    void SetShadowType(ShadowType requested);
+    void CycleShadow();
+    void TogglePipeline();
     ShadowType GetShadowType() const { return shadow; }
-    void SetPipelineType(PipelineType pipeline) { this->pipeline = pipeline; }
+    void SetPipelineType(PipelineType requested);
     PipelineType GetPipelineType() const { return pipeline; }
 
   public:
+    void Resize();
     void Update();
 
   public:

@@ -138,7 +138,9 @@ namespace RayGene3D
       prop_extent_y = prop_camera->GetObjectItem("extent_y");
     }
 
-    ImGui::CreateContext();
+    // The broker destructor cannot release the context if pipeline creation throws.
+    std::unique_ptr<ImGuiContext, decltype(&ImGui::DestroyContext)> context(
+      ImGui::CreateContext(), &ImGui::DestroyContext);
     ImGui::StyleColorsDark();
     //ImGui::StyleColorsClassic();
 
@@ -423,6 +425,7 @@ namespace RayGene3D
 
     io.RenderDrawListsFn = nullptr;  // Alternatively you can set this to NULL and call ImGui::GetDrawData() after ImGui::Render() to get the same ImDrawData pointer.
     io.ImeWindowHandle = nullptr;
+    context.release();
   }
 
   RenderUIBroker::~RenderUIBroker()
@@ -450,5 +453,6 @@ namespace RayGene3D
 
     wrap.GetCore()->GetDevice()->DestroyResource(vtx_resource);
     vtx_resource.reset();
+    ImGui::DestroyContext();
   }
 }

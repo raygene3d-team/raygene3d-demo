@@ -24,7 +24,7 @@ VK_BINDING(2) RWTexture2D<float4> presentation_buffer : register(u0);
 void cs_main(uint3 dispatch_id : SV_DispatchThreadID, uint3 group_id : SV_GroupID, uint3 thread_id : SV_GroupThreadID)
 {
   const uint2 pixel_id = { dispatch_id.x, dispatch_id.y };
-  const uint item_id = extent_x * dispatch_id.y + dispatch_id.x;
+  if (pixel_id.x >= extent_x || pixel_id.y >= extent_y) return;
 
   const float4 pixel_color = float4(render_target_0[pixel_id], 1.0);
   presentation_buffer[pixel_id] = pow(max(0.0, pixel_color), 1.0 / 2.2);

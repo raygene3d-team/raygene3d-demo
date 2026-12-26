@@ -422,8 +422,8 @@ namespace RayGene3D
 
     void Mode::CreatePresentPass()
     {
-      const auto size_x = scope.prop_extent_x->GetUint() / 8u;
-      const auto size_y = scope.prop_extent_y->GetUint() / 8u;
+      const auto size_x = (scope.prop_extent_x->GetUint() + 7u) / 8u;
+      const auto size_y = (scope.prop_extent_y->GetUint() + 7u) / 8u;
       const auto layers = 1u;
 
       present_pass = scope.core->GetDevice()->CreatePass("render_3d_present_pass",

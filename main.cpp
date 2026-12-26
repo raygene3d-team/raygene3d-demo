@@ -27,6 +27,7 @@ THE SOFTWARE.
 ================================================================================*/
 
 #include "raygene3d-wrap/wrap.h"
+#include <stdexcept>
 
 #include "raygene3d-util/util/array.h"
 #include "raygene3d-util/util/buffer.h"
@@ -65,6 +66,10 @@ constexpr char setup_name[] = { "setup.json" };
 #define GLFW_EXPOSE_NATIVE_COCOA
 #endif
 #include <glfw/glfw3native.h>
+
+#ifdef RAYGENE_GPU_TESTS
+#include "tests/gpu_smoke.h"
+#endif
 
 #ifdef __OBJC__
 #import <Foundation/Foundation.h>
@@ -122,6 +127,9 @@ std::shared_ptr<RayGene3D::Property> LoadSetup(const std::string& setup_name)
 
   const auto prop_d_ordinal = std::shared_ptr<RayGene3D::Property>(new RayGene3D::Property(RayGene3D::Property::TYPE_UINT));
   {
+    if (property->HasObjectItem("device_ordinal") &&
+        property->GetObjectItem("device_ordinal")->GetType() != RayGene3D::Property::TYPE_UINT)
+      throw std::invalid_argument("setup.json device_ordinal must be a nonnegative integer");
     const auto device_ordinal = property->HasObjectItem("device_ordinal") ? property->GetObjectItem("device_ordinal")->GetUint() : def_device_ordinal;
     prop_d_ordinal->SetUint(device_ordinal);
   }
@@ -146,10 +154,6 @@ namespace RayGene3D
 
   protected:
     std::unique_ptr<RayGene3D::Wrap> wrap;
-
-  protected:
-    std::string shadow_name{ "No Shadow"};
-    std::string pipeline_name{ "IA Pipeline" };
 
   protected:
     std::shared_ptr<RayGene3D::LightmapBroker> lightmap_broker;
@@ -310,12 +314,24 @@ namespace RayGene3D
 
 
   public:
-    void Initialize()
+    bool Initialize(bool gpu_info, const std::string& scenario, const std::string& test_api)
     {
       auto setup_property = LoadSetup(setup_name);
+      std::string api = "auto";
+      if (setup_property->HasObjectItem("device_api"))
+      {
+        const auto value = setup_property->GetObjectItem("device_api");
+        if (!value || value->GetType() != Property::TYPE_STRING)
+          throw std::invalid_argument("setup.json device_api must be a string");
+        api = value->GetString();
+      }
+      wrap = std::make_unique<Wrap>(Core::ResolveDeviceType(scenario.empty() ? api : test_api), Util::STORAGE_LOCAL);
 
-      config_path = setup_property->GetObjectItem("file_path")->GetString();
-      config_name = setup_property->GetObjectItem("file_name")->GetString();
+      if (!gpu_info)
+      {
+        config_path = scenario.empty() ? setup_property->GetObjectItem("file_path")->GetString() : "asset/sponza-gltf/";
+        config_name = scenario.empty() ? setup_property->GetObjectItem("file_name")->GetString() : "config.json";
+      }
 
       prop_extent_x = setup_property->GetObjectItem("extent_x");
       prop_extent_y = setup_property->GetObjectItem("extent_y");
@@ -326,30 +342,36 @@ namespace RayGene3D
 
       //prop_counter = CreateUIntProperty();
 
-      const auto extent_x = prop_extent_x->GetUint();
-      const auto extent_y = prop_extent_y->GetUint();
+      auto extent_x = prop_extent_x->GetUint();
+      auto extent_y = prop_extent_y->GetUint();
 
       glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+      if (gpu_info) glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
       glfw = glfwCreateWindow(extent_x, extent_y, app_name, nullptr, nullptr);
+      if (!glfw) throw std::runtime_error("GLFW could not create the demo window");
 
       void* window_handle = nullptr;
       void* display_handle = nullptr;
 #ifdef __linux__
       window_handle = reinterpret_cast<void*>(glfwGetX11Window(glfw));
       display_handle = glfwGetX11Display();
+      if (!display_handle) throw std::runtime_error("GLFW returned no X11 display");
 #elif _WIN32
       window_handle = glfwGetWin32Window(glfw);
       display_handle = GetModuleHandle(nullptr);
+      if (!display_handle) throw std::runtime_error("Cannot obtain the application module handle");
 #elif __OBJC__
       id<MTLDevice> dev = MTLCreateSystemDefaultDevice();
       NSWindow* nswin = glfwGetCocoaWindow(glfw);
       CAMetalLayer* layer = [CAMetalLayer layer];
+      if (!dev || !nswin || !layer) throw std::runtime_error("Cannot initialize the Cocoa Metal layer");
       layer.device = dev;
       layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
       nswin.contentView.layer = layer;
       nswin.contentView.wantsLayer = YES;
       window_handle = (__bridge void*)layer;
 #endif
+      if (!window_handle) throw std::runtime_error("GLFW returned no native window handle");
 
       const auto device = wrap->GetCore()->GetDevice().get();
       const auto device_debug = setup_property->GetObjectItem("device_debug")->GetBool();
@@ -360,40 +382,25 @@ namespace RayGene3D
       device->SetExtentX(extent_x);
       device->SetExtentY(extent_y);
       device->SetOrdinal(device_ordinal);
-      device->SetDebug(device_debug);
+      device->SetDebug(device_debug || !scenario.empty());
+#ifdef RAYGENE_TEST_VULKAN
+      if (test_api == "vulkan" && scenario.starts_with("fallback"))
+        dynamic_cast<VLKDevice&>(*device).SetOptionalFeatures(
+          scenario == "fallback-no-mesh", scenario == "fallback-no-rt");
+#endif
       wrap->GetCore()->Initialize();
-
+#ifdef RAYGENE_GPU_TESTS
+      if (!scenario.empty() && !SmokeSupported(scenario, *device))
+        return false;
+#endif
+      if (gpu_info)
       {
-        auto array = TextureArrayLDR(FORMAT_B8G8R8A8_UNORM, extent_x, extent_y, 1);
-
-        const auto& backbuffer_resource = device->CreateResource("backbuffer_resource",
-          Resource::Tex2DDesc
-          {
-            Usage(USAGE_RENDER_TARGET | USAGE_UNORDERED_ACCESS),
-            1,
-            1,
-            FORMAT_B8G8R8A8_UNORM,
-            uint32_t(extent_x),
-            uint32_t(extent_y),
-          },
-          Resource::HINT_UNKNOWN,
-          array.Bytes()
-        );
-        wrap->GetCore()->GetDevice()->SetScreen(backbuffer_resource);
-
-        const auto& backbuffer_rt_view = backbuffer_resource->CreateView("backbuffer_rt_view",
-          Usage(USAGE_RENDER_TARGET)
-        );
-        wrap->GetCore()->AddView(backbuffer_rt_view);
-
-        const auto& backbuffer_ua_view = backbuffer_resource->CreateView("backbuffer_ua_view",
-          Usage(USAGE_UNORDERED_ACCESS)
-        );
-        wrap->GetCore()->AddView(backbuffer_ua_view);
+        BLAST_LOG("Initialized device: %s", device->GetName().c_str());
+        return true;
       }
-      
 
-      
+      CreateBackbuffer();
+
       const auto storage = wrap->GetUtil()->GetStorage().get();
 
       auto tree_property = std::shared_ptr<RayGene3D::Property>(new RayGene3D::Property(RayGene3D::Property::TYPE_OBJECT));
@@ -551,7 +558,90 @@ namespace RayGene3D
 
       render_ui_broker = std::shared_ptr<RayGene3D::RenderUIBroker>(new RayGene3D::RenderUIBroker(*wrap));
       //render_ui_broker->SetShowTestWindow(false);
+      return true;
     }
+
+    void CreateBackbuffer()
+    {
+      auto* device = wrap->GetCore()->GetDevice().get();
+      // The native surface may require a different extent from the requested window size.
+      const auto extent_x = device->GetExtentX();
+      const auto extent_y = device->GetExtentY();
+      prop_extent_x->SetUint(extent_x);
+      prop_extent_y->SetUint(extent_y);
+
+      {
+        // The presentation compute pass writes every pixel, including partial workgroups.
+
+        const auto& backbuffer_resource = device->CreateResource("backbuffer_resource",
+          Resource::Tex2DDesc
+          {
+            Usage(USAGE_RENDER_TARGET | USAGE_UNORDERED_ACCESS),
+            1,
+            1,
+            FORMAT_B8G8R8A8_UNORM,
+            uint32_t(extent_x),
+            uint32_t(extent_y),
+          },
+          Resource::HINT_UNKNOWN
+        );
+        wrap->GetCore()->GetDevice()->SetScreen(backbuffer_resource);
+
+        const auto& backbuffer_rt_view = backbuffer_resource->CreateView("backbuffer_rt_view",
+          Usage(USAGE_RENDER_TARGET)
+        );
+        wrap->GetCore()->AddView(backbuffer_rt_view);
+
+        const auto& backbuffer_ua_view = backbuffer_resource->CreateView("backbuffer_ua_view",
+          Usage(USAGE_UNORDERED_ACCESS)
+        );
+        wrap->GetCore()->AddView(backbuffer_ua_view);
+      }
+    }
+
+    bool PrepareFrame()
+    {
+      int width, height;
+      glfwGetFramebufferSize(glfw, &width, &height);
+      auto* device = wrap->GetCore()->GetDevice().get();
+      if (glfwGetWindowAttrib(glfw, GLFW_ICONIFIED) || width <= 0 || height <= 0 ||
+          !device->PrepareFrame(width, height))
+        return false;
+      if (device->GetExtentX() == prop_extent_x->GetUint() &&
+          device->GetExtentY() == prop_extent_y->GetUint()) return true;
+
+      // Keep the previous image alive until all passes have released its views.
+      const auto previous = device->GetScreen();
+      const bool show_ui = render_ui_broker->GetShowTestWindow();
+      render_ui_broker.reset();
+      device->DestroyResource(previous);
+      CreateBackbuffer();
+      prop_counter->SetUint(0);
+      render_3d_broker->Resize();
+      render_ui_broker = std::make_shared<RenderUIBroker>(*wrap);
+      render_ui_broker->SetShowTestWindow(show_ui);
+      return true;
+    }
+
+    void RenderFrame()
+    {
+      lightmap_broker->Use();
+      render_3d_broker->Use();
+      render_ui_broker->Use();
+      wrap->Use();
+    }
+
+#ifdef RAYGENE_GPU_TESTS
+    void SmokeTest(const std::string& scenario)
+    {
+      const auto& device = *wrap->GetCore()->GetDevice();
+      RunGpuSmoke(scenario, glfw, *render_3d_broker, device, [this] {
+        if (!PrepareFrame()) throw std::runtime_error("No drawable framebuffer");
+        prop_counter->SetUint(prop_counter->GetUint() + 1u);
+        RenderFrame();
+      });
+    }
+#endif
 
     void Use()
     {
@@ -584,6 +674,12 @@ namespace RayGene3D
         prop_counter->SetUint(counter);
 
         glfwPollEvents();
+        if (!PrepareFrame())
+        {
+          glfwWaitEventsTimeout(0.1);
+          curr_time = glfwGetTime();
+          continue;
+        }
 
         if (glfwGetKey(glfw, GLFW_KEY_F1) == GLFW_RELEASE && change_imgui)
         {
@@ -637,29 +733,7 @@ namespace RayGene3D
 
         if (glfwGetKey(glfw, GLFW_KEY_F2) == GLFW_RELEASE && change_shadow)
         {
-          auto shadow_type = render_3d_broker->GetShadowType();
-          if (shadow_type == Render3DBroker::NO_SHADOW)
-          {
-            shadow_type = Render3DBroker::CUBEMAP_SHADOW;
-            shadow_name = "Cubemap Shadow";
-          }
-          else if (shadow_type == Render3DBroker::CUBEMAP_SHADOW)
-          {
-            shadow_type = Render3DBroker::SW_TRACED_SHADOW;
-            shadow_name = "SW Traced Shadow";
-          }
-          else if (shadow_type == Render3DBroker::SW_TRACED_SHADOW)
-          {
-            shadow_type = Render3DBroker::HW_TRACED_SHADOW;
-            shadow_name = "HW Traced Shadow";
-          }
-          else if (shadow_type == Render3DBroker::HW_TRACED_SHADOW)
-          {
-            shadow_type = Render3DBroker::NO_SHADOW;
-            shadow_name = "No Shadow";
-          }
-          render_3d_broker->SetShadowType(shadow_type);
-          render_3d_broker->Update();
+          render_3d_broker->CycleShadow();
           change_shadow = false;
         }
 
@@ -670,19 +744,7 @@ namespace RayGene3D
 
         if (glfwGetKey(glfw, GLFW_KEY_F3) == GLFW_RELEASE && change_pipeline)
         {
-          auto pipeline_type = render_3d_broker->GetPipelineType();
-          if (pipeline_type == Render3DBroker::IA_PIPELINE)
-          {
-            pipeline_type = Render3DBroker::MESH_PIPELINE;
-            pipeline_name = "Mesh Pipeline";
-          }
-          else if (pipeline_type == Render3DBroker::MESH_PIPELINE)
-          {
-            pipeline_type = Render3DBroker::IA_PIPELINE;
-            pipeline_name = "IA Pipeline";
-          }
-          render_3d_broker->SetPipelineType(pipeline_type);
-          render_3d_broker->Update();
+          render_3d_broker->TogglePipeline();
           change_pipeline = false;
         }
 
@@ -691,11 +753,7 @@ namespace RayGene3D
           change_pipeline = true;
         }
 
-        lightmap_broker->Use();
-        render_3d_broker->Use();
-        render_ui_broker->Use();
-
-        wrap->Use();
+        RenderFrame();
 
         frame_counter += 1;
         frame_period += delta_time;
@@ -706,6 +764,9 @@ namespace RayGene3D
           const auto& adapter_name = wrap->GetCore()->GetDevice()->GetName();
 
           std::stringstream ss;
+          constexpr const char* shadows[] = { "No Shadow", "Cubemap Shadow", "SW Traced Shadow", "HW Traced Shadow" };
+          const auto shadow_name = shadows[render_3d_broker->GetShadowType()];
+          const auto pipeline_name = render_3d_broker->GetPipelineType() == Render3DBroker::IA_PIPELINE ? "IA Pipeline" : "Mesh Pipeline";
           ss << app_name << " [" << shadow_name << "] [" << pipeline_name << "] " << ": " << std::fixed << std::setprecision(1) << frame_rate << " FPS on " << adapter_name;
           glfwSetWindowTitle(glfw, ss.str().c_str());
 
@@ -717,35 +778,35 @@ namespace RayGene3D
 
     void Discard()
     {
-      lightmap_broker.reset();
-      render_3d_broker.reset();
       render_ui_broker.reset();
+      render_3d_broker.reset();
+      lightmap_broker.reset();
 
       const auto device = wrap->GetCore()->GetDevice().get();
       const auto backbuffer_resource = device->GetScreen();
       device->DestroyResource(backbuffer_resource);
 
       wrap->Discard();
-
-      glfwDestroyWindow(glfw);
     }
 
   public:
     GLFWWrapper()
     {
-      glfwInit();
-
-#ifdef __APPLE__
-      wrap = std::unique_ptr<RayGene3D::Wrap>(new RayGene3D::Wrap(RayGene3D::Core::DEVICE_MTL, RayGene3D::Util::STORAGE_LOCAL));
-#else
-      wrap = std::unique_ptr<RayGene3D::Wrap>(new RayGene3D::Wrap(RayGene3D::Core::DEVICE_VLK, RayGene3D::Util::STORAGE_LOCAL));
-#endif
+      glfwSetErrorCallback([](int code, const char* description) {
+        BLAST_LOG("GLFW error 0x%08x: %s", code, description ? description : "unknown error");
+      });
+      if (!glfwInit())
+        throw std::runtime_error("GLFW initialization failed. Check the display and window system.");
     }
 
     ~GLFWWrapper()
     {
+      // Broker destructors access Wrap even when initialization exits early.
+      render_ui_broker.reset();
+      render_3d_broker.reset();
+      lightmap_broker.reset();
       wrap.reset();
-
+      if (glfw) glfwDestroyWindow(glfw);
       glfwTerminate();
     }
   };
@@ -762,14 +823,35 @@ int main(int argc, char** argv)
   {
     RayGene3D::GLFWWrapper wrapper;
 
-    wrapper.Initialize();
-    wrapper.Use();
+    const bool gpu_info = argc == 2 && std::strcmp(argv[1], "--gpu-info") == 0;
+    std::string scenario;
+    std::string test_api;
+    if (argc >= 2 && (std::strcmp(argv[1], "--vulkan-smoke") == 0 ||
+                      std::strcmp(argv[1], "--dx11-smoke") == 0 ||
+                      std::strcmp(argv[1], "--dx12-smoke") == 0))
+    {
+#ifdef RAYGENE_GPU_TESTS
+      if (argc != 3 || !argv[2][0]) throw std::invalid_argument("Expected a GPU smoke test name");
+      test_api = std::string(argv[1]).substr(2);
+      test_api.erase(test_api.find('-'));
+      scenario = argv[2];
+#else
+      throw std::invalid_argument("Configure with RAYGENE_GPU_TESTS=ON to run GPU tests");
+#endif
+    }
+    if (!wrapper.Initialize(gpu_info, scenario, test_api)) return 77;
+    if (gpu_info) return 0;
+#ifdef RAYGENE_GPU_TESTS
+    if (!scenario.empty()) wrapper.SmokeTest(scenario);
+    else
+#endif
+      wrapper.Use();
     wrapper.Discard();
   }
-  catch (std::exception e)
+  catch (const std::exception& e)
   {
-    const auto exception_message = e.what();
-    //MessageBox(nullptr, exception_message, application_name, 0);
-    BLAST_LOG(exception_message);
+    fprintf(stderr, "%s\n", e.what());
+    BLAST_LOG("%s", e.what());
+    return 1;
   }
 }

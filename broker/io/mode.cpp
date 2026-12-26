@@ -28,6 +28,7 @@ THE SOFTWARE.
 
 
 #include "mode.h"
+#include <meshoptimizer.h>
 
 //#define STB_IMAGE_IMPLEMENTATION
 //#define STB_IMAGE_WRITE_IMPLEMENTATION
@@ -256,135 +257,56 @@ namespace RayGene3D
 
     void Mode::CalculateMeshlets()
     {
+      static_assert(MESHOPTIMIZER_VERSION == 1030, "Review meshlet packing when changing meshoptimizer");
+      static_assert(sizeof(Triangle) == 3 * sizeof(uint32_t));
+      constexpr size_t vertex_limit = 64;
+      constexpr size_t triangle_limit = 128;
+
       for (auto& mesh : mesh_items)
       {
-        meshopt_optimizeVertexCache((uint32_t*)mesh.triangles.data(), (const uint32_t*)mesh.triangles.data(),
-          mesh.triangles.size() * 3, mesh.vertices.size());
-        meshopt_optimizeOverdraw((uint32_t*)mesh.triangles.data(), (const uint32_t*)mesh.triangles.data(),
-          mesh.triangles.size() * 3, (const float*)mesh.vertices.data(), mesh.vertices.size(), sizeof(Vertex), 1.0f);
-        meshopt_optimizeVertexFetch((float*)mesh.vertices.data(), (uint32_t*)mesh.triangles.data(),
-          mesh.triangles.size() * 3, (const float*)mesh.vertices.data(), mesh.vertices.size(), sizeof(Vertex));
+        mesh.meshlets.clear();
+        mesh.v_indices.clear();
+        mesh.t_indices.clear();
+        if (mesh.triangles.empty()) continue;
 
-        const size_t vrt_limit = 64;
-        const size_t trg_limit = 128; // : 124;
+        const size_t index_count = mesh.triangles.size() * 3;
+        auto* indices = reinterpret_cast<uint32_t*>(mesh.triangles.data());
+        const auto* positions = &mesh.vertices.front().pos.x;
+        meshopt_optimizeVertexCache(indices, indices, index_count, mesh.vertices.size());
+        meshopt_optimizeOverdraw(indices, indices, index_count, positions, mesh.vertices.size(), sizeof(Vertex), 1.0f);
+        meshopt_optimizeVertexFetch(mesh.vertices.data(), indices, index_count,
+          mesh.vertices.data(), mesh.vertices.size(), sizeof(Vertex));
 
-        //// note: should be set to 0 unless cone culling is used at runtime!
-        //const float cone_weight = flex ? -1.0f : 0.25f;
-        //const float split_factor = flex ? 2.0f : 0.0f;
+        // v1.3 uses tightly packed triangle bytes, with at most one byte per input index.
+        std::vector<meshopt_Meshlet> clusters(meshopt_buildMeshletsBound(index_count, vertex_limit, triangle_limit));
+        std::vector<uint32_t> vertices(index_count);
+        std::vector<uint8_t> triangles(index_count);
+        clusters.resize(meshopt_buildMeshlets(clusters.data(), vertices.data(), triangles.data(),
+          indices, index_count, positions, mesh.vertices.size(), sizeof(Vertex), vertex_limit, triangle_limit, 0.0f));
 
-        //// note: input mesh is assumed to be optimized for vertex cache and vertex fetch
-        //double start = timestamp();
-        auto meshlet_count = meshopt_buildMeshletsBound(mesh.triangles.size() * 3, vrt_limit, trg_limit);
-        std::vector<meshopt_Meshlet> meshlets_opt(meshlet_count);
-        std::vector<uint32_t> meshlets_vrt(meshlet_count * vrt_limit);
-        std::vector<uint8_t> meshlets_trg(meshlet_count * trg_limit * 3);
-
-        //if (scan)
-        //  meshlets.resize(meshopt_buildMeshletsScan(&meshlets[0], &meshlet_vertices[0], &meshlet_triangles[0], &mesh.indices[0], mesh.indices.size(), mesh.vertices.size(), max_vertices, max_triangles));
-        //else if (flex)
-        //  meshlets.resize(meshopt_buildMeshletsFlex(&meshlets[0], &meshlet_vertices[0], &meshlet_triangles[0], &mesh.indices[0], mesh.indices.size(), &mesh.vertices[0].px, mesh.vertices.size(), sizeof(Vertex), max_vertices, min_triangles, max_triangles, cone_weight, split_factor));
-        //else // note: equivalent to the call of buildMeshletsFlex() with non-negative cone_weight and split_factor = 0
-        meshlets_opt.resize(meshopt_buildMeshlets(meshlets_opt.data(), 
-          meshlets_vrt.data(), meshlets_trg.data(),
-          (const uint32_t*)mesh.triangles.data(), mesh.triangles.size() * 3,
-          (const float*)mesh.vertices.data(), mesh.vertices.size(), 
-          sizeof(Vertex), vrt_limit, trg_limit, 0.0f));
-
-        for (size_t i = 0; i < meshlets_opt.size(); ++i)
+        mesh.meshlets.reserve(clusters.size());
+        mesh.t_indices.reserve(mesh.triangles.size());
+        for (const auto& cluster : clusters)
         {
-          meshopt_optimizeMeshlet(&meshlets_vrt[meshlets_opt[i].vertex_offset], &meshlets_trg[meshlets_opt[i].triangle_offset], 
-            meshlets_opt[i].triangle_count, meshlets_opt[i].vertex_count);
-        }
+          auto* local = triangles.data() + cluster.triangle_offset;
+          meshopt_optimizeMeshlet(vertices.data() + cluster.vertex_offset, local,
+            cluster.triangle_count, cluster.vertex_count);
 
-        if (meshlets_opt.size())
-        {
-          const meshopt_Meshlet& last = meshlets_opt.back();
-
-          // this is an example of how to trim the vertex/triangle arrays when copying data out to GPU storage
-          meshlets_vrt.resize(last.vertex_offset + last.vertex_count);
-          meshlets_trg.resize(last.triangle_offset + ((last.triangle_count * 3 + 3) & ~3));
-        }
-
-        uint32_t max_v_index = 0;
-        for (const auto& vrt : meshlets_vrt) max_v_index = std::max(max_v_index, vrt);
-
-        //meshlet_opt_count += meshlets_opt.size();
-
-        //auto vertices = std::vector<Vertex>(std::accumulate(meshlets_opt.cbegin(), meshlets_opt.cend(), size_t(0), 
-        //  [](size_t count, const auto& meshlet_opt) { return count + meshlet_opt.vertex_count; }));
-        //auto triangles = std::vector<Triangle>(std::accumulate(meshlets_opt.cbegin(), meshlets_opt.cend(), size_t(0),
-        //  [](size_t count, const auto& meshlet_opt) { return count + meshlet_opt.triangle_count; }));
-        //auto meshlets = std::vector<Meshlet>(meshlets_opt.size());
-        //auto points = std::vector<Point>(meshlet_trg.size());
-        //
-        std::vector<uint32_t> ext_meshlets_trg;
-        //uint32_t upd_triangle_offset = 0;
-        for (size_t i = 0; i < meshlets_opt.size(); ++i)
-        {      
-        //  const auto color = glm::u8vec4
-        //  {
-        //    rand() % 64 + 63,
-        //    rand() % 64 + 63,
-        //    rand() % 64 + 63,
-        //    255
-        //  };
-
-        //  for (size_t j = 0; j < meshlets_opt[i].vertex_count; ++j)
-        //  {
-        //    vertices[j + meshlets_opt[i].vertex_offset] = mesh.vertices[meshlet_vrt[j + meshlets_opt[i].vertex_offset]];
-        //  }
-
-          const auto ext_triangle_offset = ext_meshlets_trg.size();
-          ext_meshlets_trg.resize(ext_triangle_offset + meshlets_opt[i].triangle_count);
-          for (size_t j = 0; j < meshlets_opt[i].triangle_count; ++j)
+          // GPU offsets count packed uint32 triangles, not meshoptimizer's bytes.
+          mesh.meshlets.push_back({ cluster.vertex_offset, cluster.vertex_count,
+            static_cast<uint32_t>(mesh.t_indices.size()), cluster.triangle_count });
+          for (size_t j = 0; j < cluster.triangle_count; ++j)
           {
-            const auto tidx0 = meshlets_trg[3 * j + 0 + meshlets_opt[i].triangle_offset];
-            const auto tidx1 = meshlets_trg[3 * j + 1 + meshlets_opt[i].triangle_offset];
-            const auto tidx2 = meshlets_trg[3 * j + 2 + meshlets_opt[i].triangle_offset];
-
-            ext_meshlets_trg[ext_triangle_offset + j] = glm::packUint4x8(glm::u8vec4(tidx0, tidx1, tidx2, 255));
-
-        //    points[3 * j + 0 + meshlets_opt[i].triangle_offset].idx = knt0;
-        //    points[3 * j + 1 + meshlets_opt[i].triangle_offset].idx = knt1;
-        //    points[3 * j + 2 + meshlets_opt[i].triangle_offset].idx = knt2;
-
-        //    const auto idx0 = knt0 + meshlets_opt[i].vertex_offset;
-        //    const auto idx1 = knt1 + meshlets_opt[i].vertex_offset;
-        //    const auto idx2 = knt2 + meshlets_opt[i].vertex_offset;
-
-        //    triangles[j + 0 + upd_triangle_offset].idx = { idx0, idx1, idx2 };
-
-        //    vertices[idx0].col = color;
-        //    vertices[idx1].col = color;
-        //    vertices[idx2].col = color;            
+            const auto* tri = local + 3 * j;
+            mesh.t_indices.push_back(glm::packUint4x8(glm::u8vec4(tri[0], tri[1], tri[2], 255)));
           }
-
-        //  meshlets[i].vrt_offset = meshlets_opt[i].vertex_offset;
-        //  meshlets[i].vrt_count = meshlets_opt[i].vertex_count;
-        //  meshlets[i].pnt_offset = meshlets_opt[i].triangle_offset;
-        //  meshlets[i].pnt_count = meshlets_opt[i].triangle_count * 3;
-
-        //  upd_triangle_offset += meshlets_opt[i].triangle_count;
-        }
-        size_t ext_triangle_offset = 0;
-
-        mesh.meshlets.resize(meshlets_opt.size());
-        for (size_t i = 0; i < meshlets_opt.size(); ++i)
-        { 
-          
-
-          mesh.meshlets[i].vidx_offset = meshlets_opt[i].vertex_offset;
-          mesh.meshlets[i].vidx_count = meshlets_opt[i].vertex_count;
-          mesh.meshlets[i].tidx_offset = ext_triangle_offset; // meshlets_opt[i].triangle_offset;
-          mesh.meshlets[i].tidx_count = meshlets_opt[i].triangle_count;
-
-          ext_triangle_offset += meshlets_opt[i].triangle_count;
-
-
         }
 
-        std::swap(mesh.v_indices, meshlets_vrt);
-        std::swap(mesh.t_indices, ext_meshlets_trg); // meshlets_trg);
+        if (!clusters.empty())
+        {
+          const auto& last = clusters.back();
+          mesh.v_indices.assign(vertices.begin(), vertices.begin() + last.vertex_offset + last.vertex_count);
+        }
       }
     }
 
