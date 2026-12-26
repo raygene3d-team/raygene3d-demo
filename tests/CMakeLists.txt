@@ -1,3 +1,15 @@
+if(RAYGENE_CPU_TESTS)
+  add_executable(property_tests property_tests.cpp)
+  target_link_libraries(property_tests PRIVATE ${NAME}-util)
+  set_target_properties(property_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+  add_test(NAME cpu.property COMMAND property_tests)
+  set_tests_properties(cpu.property PROPERTIES LABELS cpu)
+endif()
+
+if(NOT RAYGENE_GPU_TESTS)
+  return()
+endif()
+
 target_compile_definitions(${NAME}-demo PRIVATE RAYGENE_GPU_TESTS)
 option(RAYGENE_STRICT_VALIDATION "Fail GPU tests on graphics API validation errors" OFF)
 

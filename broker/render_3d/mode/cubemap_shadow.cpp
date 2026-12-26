@@ -255,7 +255,8 @@ namespace RayGene3D
 
     void CubemapShadow::CreateShadowmapBatch()
     {
-      const auto [data, count] = scope.prop_inst->GetObjectItem("binary")->GetRawItems<Instance>(0);
+      const auto items = scope.prop_inst->GetObjectItem("binary")->GetRawItems<Instance>();
+      const auto count = items.size();
       auto entities = std::vector<Batch::Entity>(count);
       for (size_t i = 0u; i < count; ++i)
       {
@@ -273,8 +274,8 @@ namespace RayGene3D
         );
 
         const auto& ins_range = Range{ 0u,  1u };
-        const auto& vtx_range = Range{ data[i].vert_offset * 1, data[i].vert_count * 1 };
-        const auto& idx_range = Range{ data[i].trng_offset * 3, data[i].trng_count * 3 };
+        const auto& vtx_range = Range{ items[i].vert_offset * 1, items[i].vert_count * 1 };
+        const auto& idx_range = Range{ items[i].trng_offset * 3, items[i].trng_count * 3 };
         const auto& sb_offset = std::nullopt;
         const auto& push_data = std::nullopt;
 

@@ -374,12 +374,12 @@ namespace RayGene3D
         for (auto j = 0ull; j < aaam_array.Levels() - 1; ++j)
         {
           auto src_offset = aaam_array.Offset(i, j);
-          auto src_texels = aaam_array.Items(src_offset).first;
+          auto src_texels = aaam_array.Items(src_offset).data();
           auto src_size_x = Mip(extent_x, j);
           auto src_size_y = Mip(extent_y, j);
 
           auto dst_offset = aaam_array.Offset(i, j + 1);
-          auto dst_texels = aaam_array.Items(dst_offset).first;
+          auto dst_texels = aaam_array.Items(dst_offset).data();
           auto dst_size_x = Mip(extent_x, j + 1);
           auto dst_size_y = Mip(extent_y, j + 1);
 
@@ -394,11 +394,11 @@ namespace RayGene3D
         snno_array.Set(i, 0, snno_items[i].GetItems<glm::u8vec4>());
         for (auto j = 0ull; j < snno_array.Levels() - 1; ++j)
         {
-          auto src_texels = snno_array.Items(snno_array.Offset(i, j)).first;
+          auto src_texels = snno_array.Items(snno_array.Offset(i, j)).data();
           auto src_size_x = Mip(extent_x, j);
           auto src_size_y = Mip(extent_y, j);
 
-          auto dst_texels = snno_array.Items(snno_array.Offset(i, j + 1)).first;
+          auto dst_texels = snno_array.Items(snno_array.Offset(i, j + 1)).data();
           auto dst_size_x = Mip(extent_x, j + 1);
           auto dst_size_y = Mip(extent_y, j + 1);
 
@@ -413,11 +413,11 @@ namespace RayGene3D
         eeet_array.Set(i, 0, eeet_items[i].GetItems<glm::u8vec4>());
         for (auto j = 0ull; j < eeet_array.Levels() - 1; ++j)
         {
-          auto src_texels = eeet_array.Items(eeet_array.Offset(i, j)).first;
+          auto src_texels = eeet_array.Items(eeet_array.Offset(i, j)).data();
           auto src_size_x = Mip(extent_x, j);
           auto src_size_y = Mip(extent_y, j);
 
-          auto dst_texels = eeet_array.Items(eeet_array.Offset(i, j + 1)).first;
+          auto dst_texels = eeet_array.Items(eeet_array.Offset(i, j + 1)).data();
           auto dst_size_x = Mip(extent_x, j + 1);
           auto dst_size_y = Mip(extent_y, j + 1);
 

@@ -284,7 +284,8 @@ namespace RayGene3D
 
     void Scope::CreateGraphicArguments()
     {
-      const auto [data, count] = prop_inst->GetObjectItem("binary")->GetRawItems<Instance>(0);
+      const auto items = prop_inst->GetObjectItem("binary")->GetRawItems<Instance>();
+      const auto count = items.size();
 
       graphic_arguments = core->GetDevice()->CreateResource("render_3d_graphic_arguments",
         Resource::BufferDesc

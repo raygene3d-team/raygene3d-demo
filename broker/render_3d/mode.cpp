@@ -154,7 +154,8 @@ namespace RayGene3D
 
     void Mode::CreateGeometryBatch()
     {
-      const auto [data, count] = scope.prop_inst->GetObjectItem("binary")->GetRawItems<Instance>(0);
+      const auto items = scope.prop_inst->GetObjectItem("binary")->GetRawItems<Instance>();
+      const auto count = items.size();
       auto entities = std::vector<Batch::Entity>(count);
 
       if (use_mesh_pipe)
@@ -170,7 +171,7 @@ namespace RayGene3D
             {},
             {},
             nullptr, // geometry_graphic_arguments,
-            Range{ 0u, data[i].mlet_count },
+            Range{ 0u, items[i].mlet_count },
             Range{ 0u, 1u },
             Range{ 0u, 1u },
             std::array<uint32_t, 4>{ uint32_t(sizeof(Instance))* i, 0, 0, 0 },
@@ -198,8 +199,8 @@ namespace RayGene3D
             { ia_views, use_mesh_pipe ? 0 : ia_views + std::size(ia_views) },
             nullptr, // geometry_graphic_arguments,
             Range{ 0u,  1u },
-            Range{ data[i].vert_offset * 1, data[i].vert_count * 1 },
-            Range{ data[i].trng_offset * 3, data[i].trng_count * 3 },
+            Range{ items[i].vert_offset * 1, items[i].vert_count * 1 },
+            Range{ items[i].trng_offset * 3, items[i].trng_count * 3 },
             std::array<uint32_t, 4>{ uint32_t(sizeof(Instance))* i, 0, 0, 0 },
             std::nullopt
           };

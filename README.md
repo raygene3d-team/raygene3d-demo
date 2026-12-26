@@ -197,6 +197,33 @@ The renderer starts with IA and no shadows. F2 wraps from software tracing to no
 
 Support depends on the active backend. Vulkan and Direct3D 12 query the selected adapter. Direct3D 11 uses IA and skips hardware tracing. Metal exposes mesh shaders on the Metal 3 family and skips hardware shadows because its tracing pass is unimplemented.
 
+## Raw and Property access
+
+- Use `GetItems<T>()` or `GetRawItems<T>()` for a read-only view and `AccessItems<T>()` or `AccessRawItems<T>()` for a writable view. The default element type is `uint8_t`. Spans borrow storage and become invalid when the storage is freed or replaced.
+- Typed operations require a whole number of compatible elements. Use byte access for mixed layouts. A range may start at the end of a buffer. For checked individual elements use `GetItem<T>()` and `SetItem()`, or `GetRawItem<T>()` and `SetRawItem()` on a property.
+- `GetObjectItem`, `GetArrayItem`, and `FindObjectItem` return owning handles by value. `FindObjectItem` returns an empty handle for missing or null entries. Use `HasObjectItem` on an object to distinguish them.
+- Vector and matrix writes detach shared components. A previously acquired handle keeps its original value.
+
+## Property serialization
+
+New property documents wrap the original payload in `{"version": 2, "root": ...}`. Unversioned files still load. The top-level combination of `version` and `root` identifies a versioned document. Unknown versions are rejected. `ParseJSON` continues to read plain configuration data.
+
+The payload uses ordinary JSON numbers. After a file round trip, nonnegative integers load as unsigned and negative integers as signed. Binary references remain digest strings. JSON null loads as undefined, and null object pointers are omitted.
+
+## CPU property tests
+
+Run the raw buffer and property persistence tests without opening a window. The tests use a temporary working directory.
+
+```sh
+cmake -S . -B build/property -DRAYGENE_CPU_TESTS=ON
+cmake --build build/property --config Release --target property_tests
+ctest --test-dir build/property -C Release -L cpu --output-on-failure
+```
+
+Property conversion allows 128 levels of nesting. The cumulative binary limit is 4 GiB per document. Each reference counts separately because loading creates a separate buffer.
+
+Saves publish content-addressed binaries before replacing the JSON file. A failed save can leave unreferenced binaries in the cache. Loading checks each binary against its filename digest to detect accidental corruption. A missing local cache manifest leaves the output unchanged. Invalid files and failed writes raise exceptions.
+
 ## GPU rendering tests
 
 The optional CTest suite runs Sponza in a real GLFW window. It requires an interactive desktop, a GPU supporting the chosen backend and the Sponza assets. Run from the repository root.

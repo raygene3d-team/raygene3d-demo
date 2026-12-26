@@ -97,7 +97,7 @@ namespace RayGene3D
         const auto pano_uv = pano_from_xyz(xyz_from_cube(cube_uv, CUBEMAP_FACE(k)));
         const auto pano_texel = glm::i32vec2(pano_uv * glm::f32vec2(2 * extent, extent));
 
-        cube_texture.Set(k, 0, { pano_texture.Get(0, 0, 2ull * extent * pano_texel.y + pano_texel.x).first, 1 }, i);
+        cube_texture.Set(k, 0, { pano_texture.Get(0, 0, 2ull * extent * pano_texel.y + pano_texel.x).data(), 1 }, i);
       }
     }
 
@@ -110,10 +110,10 @@ namespace RayGene3D
     //            for (auto x = 0ull; x < size_t(extent >> j + 1); ++x)
     //            {
     //                const auto value = glm::f32vec4(0.25f, 0.25f, 0.25f, 0.25f) * (
-    //                    *cube_texture.Get(k, j, size_t(extent >> j) * (2 * y + 0) + 2 * x + 0).first +
-    //                    *cube_texture.Get(k, j, size_t(extent >> j) * (2 * y + 0) + 2 * x + 1).first + 
-    //                    *cube_texture.Get(k, j, size_t(extent >> j) * (2 * y + 1) + 2 * x + 0).first +
-    //                    *cube_texture.Get(k, j, size_t(extent >> j) * (2 * y + 1) + 2 * x + 1).first);
+    //                    *cube_texture.Get(k, j, size_t(extent >> j) * (2 * y + 0) + 2 * x + 0).data() +
+    //                    *cube_texture.Get(k, j, size_t(extent >> j) * (2 * y + 0) + 2 * x + 1).data() +
+    //                    *cube_texture.Get(k, j, size_t(extent >> j) * (2 * y + 1) + 2 * x + 0).data() +
+    //                    *cube_texture.Get(k, j, size_t(extent >> j) * (2 * y + 1) + 2 * x + 1).data());
 
     //                cube_texture.Set(k, j + 1, { &value, 1 }, size_t(extent >> j + 1) * y + x);
     //            }

@@ -32,7 +32,7 @@ namespace RayGene3D
 {
   void SceneBroker::CreateSceneBufferVert()
   {
-    const auto [data, count] = prop_buffer_vert->GetObjectItem("binary")->GetRawItems<Vertex>(0);
+    const auto items = prop_buffer_vert->GetObjectItem("binary")->GetRawItems<Vertex>();
     const auto stride = sizeof(Vertex);
 
     scene_buffer_vert = wrap.GetCore()->GetDevice()->CreateResource("scene_buffer_vert",
@@ -40,16 +40,16 @@ namespace RayGene3D
       {
         Usage(USAGE_VERTEX_ARRAY),
         stride,
-        count,
+        items.size(),
       },
       Resource::Hint(Resource::Hint::HINT_UNKNOWN),
-      { reinterpret_cast<const uint8_t*>(data), stride * count }
+      { reinterpret_cast<const uint8_t*>(items.data()), items.size_bytes() }
       );
   }
 
   void SceneBroker::CreateSceneBufferTrng()
   {
-    const auto [data, count] = prop_buffer_trng->GetObjectItem("binary")->GetRawItems<Triangle>(0);
+    const auto items = prop_buffer_trng->GetObjectItem("binary")->GetRawItems<Triangle>();
     const auto stride = sizeof(Triangle);
 
     scene_buffer_trng = wrap.GetCore()->GetDevice()->CreateResource("scene_buffer_trng",
@@ -57,16 +57,16 @@ namespace RayGene3D
       {
         Usage(USAGE_INDEX_ARRAY),
         stride,
-        count,
+        items.size(),
       },
       Resource::Hint(Resource::Hint::HINT_UNKNOWN),
-      { reinterpret_cast<const uint8_t*>(data), stride * count }
+      { reinterpret_cast<const uint8_t*>(items.data()), items.size_bytes() }
       );
   }
 
   void SceneBroker::CreateSceneBufferInst()
   {
-    const auto [data, count] = prop_buffer_inst->GetObjectItem("binary")->GetRawItems<Instance>(0);
+    const auto items = prop_buffer_inst->GetObjectItem("binary")->GetRawItems<Instance>();
     const auto stride = sizeof(Instance);
 
     scene_buffer_inst = wrap.GetCore()->GetDevice()->CreateResource("scene_buffer_inst",
@@ -74,16 +74,16 @@ namespace RayGene3D
       {
         Usage(USAGE_CONSTANT_DATA),
         stride,
-        count,
+        items.size(),
       },
       Resource::Hint(Resource::Hint::HINT_UNKNOWN),
-      { reinterpret_cast<const uint8_t*>(data), stride * count }
+      { reinterpret_cast<const uint8_t*>(items.data()), items.size_bytes() }
       );
   }
 
   void SceneBroker::CreateTraceBufferVert()
   {
-    const auto [data, count] = prop_buffer_vert->GetObjectItem("binary")->GetRawItems<Vertex>(0);
+    const auto items = prop_buffer_vert->GetObjectItem("binary")->GetRawItems<Vertex>();
     const auto stride = sizeof(Vertex);
 
     trace_buffer_vert = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_vert",
@@ -91,16 +91,16 @@ namespace RayGene3D
       {
         Usage(USAGE_SHADER_RESOURCE | USAGE_RAYTRACING_INPUT),
         stride,
-        count,
+        items.size(),
       },
       Resource::Hint(Resource::Hint::HINT_ADDRESS_BUFFER),
-      { reinterpret_cast<const uint8_t*>(data), count * stride }
+      { reinterpret_cast<const uint8_t*>(items.data()), items.size_bytes() }
       );
   }
 
   void SceneBroker::CreateTraceBufferTrng()
   {
-    const auto [items, count] = prop_buffer_trng->GetObjectItem("binary")->GetRawItems<Triangle>(0);
+    const auto items = prop_buffer_trng->GetObjectItem("binary")->GetRawItems<Triangle>();
     const auto stride = sizeof(Triangle);
 
     trace_buffer_trng = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_trng",
@@ -108,16 +108,16 @@ namespace RayGene3D
       {
         Usage(USAGE_SHADER_RESOURCE | USAGE_RAYTRACING_INPUT),
         stride,
-        count,
+        items.size(),
       },
       Resource::Hint(Resource::Hint::HINT_ADDRESS_BUFFER),
-      { reinterpret_cast<const uint8_t*>(items), count * stride }
+      { reinterpret_cast<const uint8_t*>(items.data()), items.size_bytes() }
       );
   }
 
   void SceneBroker::CreateTraceBufferMlet()
   {
-    const auto [items, count] = prop_buffer_mlet->GetObjectItem("binary")->GetRawItems<Meshlet>(0);
+    const auto items = prop_buffer_mlet->GetObjectItem("binary")->GetRawItems<Meshlet>();
     const auto stride = sizeof(Meshlet);
 
     trace_buffer_mlet = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_mlet",
@@ -125,16 +125,16 @@ namespace RayGene3D
       {
         Usage(USAGE_SHADER_RESOURCE),
         stride,
-        count,
+        items.size(),
       },
       Resource::Hint(Resource::Hint::HINT_UNKNOWN),
-      { reinterpret_cast<const uint8_t*>(items), count * stride }
+      { reinterpret_cast<const uint8_t*>(items.data()), items.size_bytes() }
       );
   }
 
   void SceneBroker::CreateTraceBufferInst()
   {
-    const auto [items, count] = prop_buffer_inst->GetObjectItem("binary")->GetRawItems<Instance>(0);
+    const auto items = prop_buffer_inst->GetObjectItem("binary")->GetRawItems<Instance>();
     const auto stride = sizeof(Instance);
 
     trace_buffer_inst = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_inst",
@@ -142,16 +142,16 @@ namespace RayGene3D
       {
         Usage(USAGE_SHADER_RESOURCE),
         stride,
-        count,
+        items.size(),
       },
       Resource::Hint(Resource::Hint::HINT_UNKNOWN),
-      { reinterpret_cast<const uint8_t*>(items), count * stride }
+      { reinterpret_cast<const uint8_t*>(items.data()), items.size_bytes() }
       );
   }
 
   void SceneBroker::CreateTraceBufferTBox()
   {
-    const auto [items, count] = prop_buffer_tbox->GetObjectItem("binary")->GetRawItems<Box>(0);
+    const auto items = prop_buffer_tbox->GetObjectItem("binary")->GetRawItems<Box>();
     const auto stride = sizeof(Box);
 
     trace_buffer_tbox = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_tbox",
@@ -159,16 +159,16 @@ namespace RayGene3D
       {
         Usage(USAGE_SHADER_RESOURCE),
         stride,
-        count,
+        items.size(),
       },
       Resource::Hint(Resource::Hint::HINT_UNKNOWN),
-      { reinterpret_cast<const uint8_t*>(items), count * stride }
+      { reinterpret_cast<const uint8_t*>(items.data()), items.size_bytes() }
       );
   }
 
   void SceneBroker::CreateTraceBufferBBox()
   {
-    const auto [items, count] = prop_buffer_bbox->GetObjectItem("binary")->GetRawItems<Box>(0);
+    const auto items = prop_buffer_bbox->GetObjectItem("binary")->GetRawItems<Box>();
     const auto stride = sizeof(Box);
 
     trace_buffer_bbox = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_bbox",
@@ -176,16 +176,16 @@ namespace RayGene3D
       {
         Usage(USAGE_SHADER_RESOURCE),
         stride,
-        count,
+        items.size(),
       },
       Resource::Hint(Resource::Hint::HINT_UNKNOWN),
-      { reinterpret_cast<const uint8_t*>(items), count * stride }
+      { reinterpret_cast<const uint8_t*>(items.data()), items.size_bytes() }
       );
   }
 
   void SceneBroker::CreateTraceBufferVIdx()
   {
-    const auto [items, count] = prop_buffer_vidx->GetObjectItem("binary")->GetRawItems<uint32_t>(0);
+    const auto items = prop_buffer_vidx->GetObjectItem("binary")->GetRawItems<uint32_t>();
     const auto stride = sizeof(uint32_t);
 
     trace_buffer_vidx = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_vidx",
@@ -193,16 +193,16 @@ namespace RayGene3D
       {
         Usage(USAGE_SHADER_RESOURCE),
         stride,
-        count,
+        items.size(),
       },
       Resource::Hint(Resource::Hint::HINT_UNKNOWN),
-      { reinterpret_cast<const uint8_t*>(items), count * stride }
+      { reinterpret_cast<const uint8_t*>(items.data()), items.size_bytes() }
       );
   }
 
   void SceneBroker::CreateTraceBufferTIdx()
   {
-    const auto [items, count] = prop_buffer_tidx->GetObjectItem("binary")->GetRawItems<uint32_t>(0); //Actually uint8_t
+    const auto items = prop_buffer_tidx->GetObjectItem("binary")->GetRawItems<uint32_t>(); // Each word packs three byte indices and padding.
     const auto stride = sizeof(uint32_t);
 
     trace_buffer_tidx = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_tidx",
@@ -210,10 +210,10 @@ namespace RayGene3D
       {
         Usage(USAGE_SHADER_RESOURCE),
         stride,
-        count,
+        items.size(),
       },
       Resource::Hint(Resource::Hint::HINT_UNKNOWN),
-      { reinterpret_cast<const uint8_t*>(items), count * stride }
+      { reinterpret_cast<const uint8_t*>(items.data()), items.size_bytes() }
       );
   }
 

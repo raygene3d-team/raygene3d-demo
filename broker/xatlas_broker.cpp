@@ -40,35 +40,41 @@ namespace RayGene3D
   {
     //if (prop_maps->GetBool() == false) return;
 
-    const auto [ins_array, ins_count] = prop_inst->GetObjectItem("binary")->GetRawItems<Instance>(0);
-    const auto [trg_array, trg_count] = prop_trng->GetObjectItem("binary")->GetRawItems<Triangle>(0);
-    const auto [vrt_array, vrt_count] = prop_vert->GetObjectItem("binary")->GetRawItems<Vertex>(0);
+    const auto ins_array = prop_inst->GetObjectItem("binary")->GetRawItems<Instance>();
+    const auto trg_array = prop_trng->GetObjectItem("binary")->GetRawItems<Triangle>();
+    const auto vrt_array = prop_vert->GetObjectItem("binary")->GetRawItems<Vertex>();
+    if (ins_array.size() > UINT32_MAX)
+      throw std::length_error("too many instances for atlas");
 
-    const auto atlas = xatlas::Create();
+    const std::unique_ptr<xatlas::Atlas, decltype(&xatlas::Destroy)> atlas(xatlas::Create(), xatlas::Destroy);
 
-    for (uint32_t i = 0; i < ins_count; ++i)
+    for (const auto& instance : ins_array)
     {
-      const auto vrt_offset = ins_array[i].vert_offset;
-      const auto vrt_items = vrt_array + vrt_offset;
-      const auto vrt_count = ins_array[i].vert_count;
+      if (instance.vert_offset > vrt_array.size() || instance.vert_count > vrt_array.size() - instance.vert_offset ||
+          instance.trng_offset > trg_array.size() || instance.trng_count > trg_array.size() - instance.trng_offset)
+        throw std::out_of_range("atlas instance exceeds source buffer");
+      if (instance.trng_count > UINT32_MAX / 3)
+        throw std::length_error("too many indices for atlas mesh");
 
-      const auto trg_offset = ins_array[i].trng_offset;
-      const auto trg_items = trg_array + trg_offset;
-      const auto trg_count = ins_array[i].trng_count;
+      const auto vertices = vrt_array.subspan(instance.vert_offset, instance.vert_count);
+      const auto triangles = trg_array.subspan(instance.trng_offset, instance.trng_count);
+      if (vertices.empty() || triangles.empty())
+        throw std::invalid_argument("empty atlas mesh");
 
       xatlas::MeshDecl mesh_decl;
-      mesh_decl.vertexCount = vrt_count;
-      mesh_decl.vertexPositionData = reinterpret_cast<const uint8_t*>(vrt_items) + 0u;
+      mesh_decl.vertexCount = instance.vert_count;
+      mesh_decl.vertexPositionData = &vertices.front().pos;
       mesh_decl.vertexPositionStride = uint32_t(sizeof(Vertex));
-      mesh_decl.vertexNormalData = reinterpret_cast<const uint8_t*>(vrt_items) + 16u;
+      mesh_decl.vertexNormalData = &vertices.front().nrm;
       mesh_decl.vertexNormalStride = uint32_t(sizeof(Vertex));
-      mesh_decl.vertexUvData = reinterpret_cast<const uint8_t*>(vrt_items) + 48u;
+      mesh_decl.vertexUvData = &vertices.front().tc0;
       mesh_decl.vertexUvStride = uint32_t(sizeof(Vertex));
-      mesh_decl.indexCount = trg_count * 3u;
-      mesh_decl.indexData = trg_items;
+      mesh_decl.indexCount = instance.trng_count * 3u;
+      mesh_decl.indexData = triangles.data();
       mesh_decl.indexFormat = xatlas::IndexFormat::UInt32;
-      const auto res = xatlas::AddMesh(atlas, mesh_decl);
-      BLAST_ASSERT(xatlas::AddMeshError::Success == res);
+      const auto res = xatlas::AddMesh(atlas.get(), mesh_decl);
+      if (res != xatlas::AddMeshError::Success)
+        throw std::runtime_error("failed to add atlas mesh");
 
       //xatlas::UvMeshDecl uv_mesh_decl;
       //uv_mesh_decl.vertexCount = vertex_count;
@@ -78,19 +84,20 @@ namespace RayGene3D
       //uv_mesh_decl.indexData = index_data;
       //uv_mesh_decl.indexFormat = index_format;
       //uv_mesh_decl.indexOffset = 0;
-      //BLAST_ASSERT(xatlas::AddMeshError::Success == xatlas::AddUvMesh(atlas, uv_mesh_decl));
+      //BLAST_ASSERT(xatlas::AddMeshError::Success == xatlas::AddUvMesh(atlas.get(), uv_mesh_decl));
     }
 
     xatlas::ChartOptions chartOptions;
     chartOptions.useInputMeshUvs = true;
-    xatlas::ComputeCharts(atlas, chartOptions);
+    xatlas::ComputeCharts(atlas.get(), chartOptions);
 
     xatlas::PackOptions packOptions;
     packOptions.resolution = prop_quality->GetUint();
     packOptions.texelsPerUnit = prop_density->GetReal();
-    xatlas::PackCharts(atlas, packOptions);
+    xatlas::PackCharts(atlas.get(), packOptions);
 
-    BLAST_ASSERT(atlas->meshCount == ins_count);
+    if (atlas->meshCount != ins_array.size())
+      throw std::runtime_error("atlas mesh count differs from instance count");
 
     auto updated_vrt_count = 0u;
     auto updated_trg_count = 0u;
@@ -99,6 +106,10 @@ namespace RayGene3D
     {
       const auto& mesh = atlas->meshes[i];
 
+      if (mesh.indexCount % 3 || mesh.indexCount / 3 > ins_array[i].trng_count)
+        throw std::out_of_range("atlas triangle count exceeds source mesh");
+      if (mesh.vertexCount > UINT32_MAX - updated_vrt_count || mesh.indexCount / 3 > UINT32_MAX - updated_trg_count)
+        throw std::length_error("atlas output exceeds 32-bit offsets");
       updated_vrt_count += mesh.vertexCount;
       updated_trg_count += mesh.indexCount / 3;
       updated_ins_count += 1u;
@@ -123,10 +134,12 @@ namespace RayGene3D
       {
         const auto& vertex = mesh.vertexArray[j];
 
-        auto updated_vrt = vrt_array[ins_array[i].vert_offset + mesh.vertexArray[j].xref];
+        if (vertex.xref >= ins_array[i].vert_count)
+          throw std::out_of_range("atlas vertex exceeds source mesh");
+        auto updated_vrt = vrt_array[size_t(ins_array[i].vert_offset) + vertex.xref];
         updated_vrt.msk = vertex.atlasIndex;
         updated_vrt.tc1 = { vertex.uv[0] / atlas->width, vertex.uv[1] / atlas->height };
-        updated_prop_vrt->SetRawItems<Vertex>({ &updated_vrt, 1 }, size_t(updated_vrt_offset) + j);
+        updated_prop_vrt->SetRawItem(updated_vrt, size_t(updated_vrt_offset) + j);
       }
 
       for (uint32_t j = 0; j < mesh.indexCount / 3; j++)
@@ -135,9 +148,9 @@ namespace RayGene3D
         const auto idx1 = mesh.indexArray[j * 3 + 1];
         const auto idx2 = mesh.indexArray[j * 3 + 2];
 
-        auto updated_trg = trg_array[ins_array[i].trng_offset + j];
+        auto updated_trg = trg_array[size_t(ins_array[i].trng_offset) + j];
         updated_trg.idx = { idx0, idx1, idx2 };
-        updated_prop_trg->SetRawItems<Triangle>({ &updated_trg, 1 }, size_t(updated_trg_offset) + j);
+        updated_prop_trg->SetRawItem(updated_trg, size_t(updated_trg_offset) + j);
       }
 
       for (uint32_t j = 0; j < mesh.chartCount; ++j)
@@ -155,21 +168,19 @@ namespace RayGene3D
         for (uint32_t k = 0; k < chart.faceCount; ++k)
         {
           const auto face = chart.faceArray[k];
+          if (face >= mesh.indexCount / 3)
+            throw std::out_of_range("atlas face index exceeds mesh triangle count");
 
-          const auto idx_0 = mesh.indexArray[3 * face + 0];
-          auto vtx_0 = *updated_prop_vrt->GetRawItems<Vertex>(updated_vrt_offset + idx_0).first;
-          vtx_0.col = color;
-          updated_prop_vrt->SetRawItems<Vertex>({ &vtx_0, 1 }, updated_vrt_offset + idx_0);
-
-          const auto idx_1 = mesh.indexArray[3 * face + 1];
-          auto vtx_1 = *updated_prop_vrt->GetRawItems<Vertex>(updated_vrt_offset + idx_1).first;
-          vtx_1.col = color;
-          updated_prop_vrt->SetRawItems<Vertex>({ &vtx_1, 1 }, updated_vrt_offset + idx_1);
-
-          const auto idx_2 = mesh.indexArray[3 * face + 2];
-          auto vtx_2 = *updated_prop_vrt->GetRawItems<Vertex>(updated_vrt_offset + idx_2).first;
-          vtx_2.col = color;
-          updated_prop_vrt->SetRawItems<Vertex>({ &vtx_2, 1 }, updated_vrt_offset + idx_2);
+          for (size_t corner = 0; corner < 3; ++corner)
+          {
+            const auto local = mesh.indexArray[3 * size_t(face) + corner];
+            if (local >= mesh.vertexCount)
+              throw std::out_of_range("atlas vertex index exceeds mesh vertex count");
+            const size_t index = size_t(updated_vrt_offset) + local;
+            auto vertex = updated_prop_vrt->GetRawItem<Vertex>(index);
+            vertex.col = color;
+            updated_prop_vrt->SetRawItem(vertex, index);
+          }
         }
       }
 
@@ -178,7 +189,7 @@ namespace RayGene3D
       updated_ins.vert_offset = updated_vrt_offset;
       updated_ins.trng_count = mesh.indexCount / 3;
       updated_ins.trng_offset = updated_trg_offset;
-      updated_prop_ins->SetRawItems<Instance>({ &updated_ins, 1 }, i);
+      updated_prop_ins->SetRawItem(updated_ins, i);
 
       updated_vrt_offset += mesh.vertexCount;
       updated_trg_offset += mesh.indexCount / 3;
@@ -200,8 +211,6 @@ namespace RayGene3D
     prop_atlas_size_x->SetUint(atlas->width);
     prop_atlas_size_y->SetUint(atlas->height);
     prop_atlas_layers->SetUint(atlas->atlasCount);
-
-    xatlas::Destroy(atlas);
 
     prop_illumination->SetObjectItem("atlas_size_x", prop_atlas_size_x);
     prop_illumination->SetObjectItem("atlas_size_y", prop_atlas_size_y);

@@ -44,17 +44,6 @@ namespace RayGene3D
 
   void PhotonmapBroker::Use()
   {
-    const auto [ins_array, ins_count] = prop_instances->GetRawItems<Instance>(0);
-    const auto [trg_array, trg_count] = prop_triangles->GetRawItems<Triangle>(0);
-    const auto [vrt_array, vrt_count] = prop_vertices->GetRawItems<Vertex>(0);
-
-    //glm::f32vec3 src = { 34.217, 0.957, 7.187 };
-
-    //const auto dst = glm::packUnorm4x8(glm::packRGBM(glm::sqrt(src)));
-
-    //const auto res = glm::unpackRGBM(glm::unpackUnorm4x8(dst)) * glm::unpackRGBM(glm::unpackUnorm4x8(dst));
-
-    //int g = 8;
   }
 
   void PhotonmapBroker::Discard()

@@ -79,7 +79,8 @@ namespace RayGene3D
 
     void HWTracedShadow::CreateHWTracedBatch()
     {
-      const auto [items, count] = scope.prop_inst->GetObjectItem("binary")->GetRawItems<Instance>(0);
+      const auto items = scope.prop_inst->GetObjectItem("binary")->GetRawItems<Instance>();
+      const auto count = items.size();
       auto entities = std::vector<Batch::Entity>(count);
       for (auto i = 0u; i < count; ++i)
       {

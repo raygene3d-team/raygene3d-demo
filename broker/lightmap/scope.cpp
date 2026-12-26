@@ -155,9 +155,10 @@ namespace RayGene3D
 
       auto raw = Raw(size_x * size_y * layers, glm::u32vec4{ uint32_t(-1), uint32_t(-1), 0, 0 });
       {
-        const auto [ins_array, ins_count] = prop_inst->GetObjectItem("binary")->GetRawItems<Instance>(0);
-        const auto [trg_array, trg_count] = prop_trng->GetObjectItem("binary")->GetRawItems<Triangle>(0);
-        const auto [vrt_array, vrt_count] = prop_vert->GetObjectItem("binary")->GetRawItems<Vertex>(0);
+        const auto ins_array = prop_inst->GetObjectItem("binary")->GetRawItems<Instance>();
+        const auto ins_count = ins_array.size();
+        const auto trg_array = prop_trng->GetObjectItem("binary")->GetRawItems<Triangle>();
+        const auto vrt_array = prop_vert->GetObjectItem("binary")->GetRawItems<Vertex>();
 
         for (uint32_t i = 0; i < ins_count; ++i)
         {

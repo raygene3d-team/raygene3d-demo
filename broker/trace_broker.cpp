@@ -152,18 +152,15 @@ namespace RayGene3D
     }
   }
 
-  void MainBuild(std::pair<const Instance*, size_t> instances,
-    std::pair<const Triangle*, size_t> triangles,
-    std::pair<const Vertex*, size_t> vertices,
+  void MainBuild(std::span<const Instance> instance_items,
+    std::span<const Triangle> triangle_items,
+    std::span<const Vertex> vertex_items,
     std::vector<Box>& instance_boxes, std::vector<Box>& triangle_boxes)
   {
     instance_boxes.clear();
     triangle_boxes.clear();
 
-    const auto& [instance_items, instance_count] = instances;
-    const auto& [triangle_items, triangle_count] = triangles;
-    const auto& [vertex_items, vertex_count] = vertices;
-
+    const auto instance_count = instance_items.size();
     for (uint32_t i = 0; i < instance_count; ++i)
     {
       const auto& instance = instance_items[i];
@@ -285,7 +282,7 @@ namespace RayGene3D
 
   void TraceBroker::CreateTraceBufferTBox()
   {
-    const auto [items, count] = prop_buffer_tbox->GetObjectItem("binary")->GetRawItems<Box>(0);
+    const auto items = prop_buffer_tbox->GetObjectItem("binary")->GetRawItems<Box>();
     const auto stride = sizeof(Box);
 
     trace_buffer_tbox = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_tbox",
@@ -293,16 +290,16 @@ namespace RayGene3D
       {
         Usage(USAGE_SHADER_RESOURCE),
         stride,
-        count,
+        items.size(),
       },
       Resource::Hint(Resource::Hint::HINT_UNKNOWN),
-      { reinterpret_cast<const uint8_t*>(items), count * stride }
+      { reinterpret_cast<const uint8_t*>(items.data()), items.size_bytes() }
       );
   }
 
   void TraceBroker::CreateTraceBufferBBox()
   {
-    const auto [items, count] = prop_buffer_bbox->GetObjectItem("binary")->GetRawItems<Box>(0);
+    const auto items = prop_buffer_bbox->GetObjectItem("binary")->GetRawItems<Box>();
     const auto stride = sizeof(Box);
 
     trace_buffer_bbox = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_bbox",
@@ -310,16 +307,16 @@ namespace RayGene3D
       {
         Usage(USAGE_SHADER_RESOURCE),
         stride,
-        count,
+        items.size(),
       },
       Resource::Hint(Resource::Hint::HINT_UNKNOWN),
-      { reinterpret_cast<const uint8_t*>(items), count * stride }
+      { reinterpret_cast<const uint8_t*>(items.data()), items.size_bytes() }
       );
   }
 
   void TraceBroker::CreateTraceBufferInst()
   {
-    const auto [items, count] = prop_buffer_inst->GetObjectItem("binary")->GetRawItems<Instance>(0);
+    const auto items = prop_buffer_inst->GetObjectItem("binary")->GetRawItems<Instance>();
     const auto stride = sizeof(Instance);
 
     trace_buffer_inst = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_inst",
@@ -327,16 +324,16 @@ namespace RayGene3D
       {
         Usage(USAGE_SHADER_RESOURCE),
         stride,
-        count,
+        items.size(),
       },
       Resource::Hint(Resource::Hint::HINT_UNKNOWN),
-      { reinterpret_cast<const uint8_t*>(items), count * stride }
+      { reinterpret_cast<const uint8_t*>(items.data()), items.size_bytes() }
       );
   }
 
   void TraceBroker::CreateTraceBufferTrng()
   {
-    const auto [items, count] = prop_buffer_trng->GetObjectItem("binary")->GetRawItems<Triangle>(0);
+    const auto items = prop_buffer_trng->GetObjectItem("binary")->GetRawItems<Triangle>();
     const auto stride = sizeof(Triangle);
 
     trace_buffer_trng = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_trng",
@@ -344,16 +341,16 @@ namespace RayGene3D
       {
         Usage(USAGE_SHADER_RESOURCE | USAGE_RAYTRACING_INPUT),
         stride,
-        count,
+        items.size(),
       },
       Resource::Hint(Resource::Hint::HINT_ADDRESS_BUFFER),
-      { reinterpret_cast<const uint8_t*>(items), count * stride }
+      { reinterpret_cast<const uint8_t*>(items.data()), items.size_bytes() }
       );
   }
 
   void TraceBroker::CreateTraceBufferVert()
   {
-    const auto [data, count] = prop_buffer_vert->GetObjectItem("binary")->GetRawItems<Vertex>(0);
+    const auto items = prop_buffer_vert->GetObjectItem("binary")->GetRawItems<Vertex>();
     const auto stride = sizeof(Vertex);
 
     trace_buffer_vert = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_vert",
@@ -361,10 +358,10 @@ namespace RayGene3D
       {
         Usage(USAGE_SHADER_RESOURCE | USAGE_RAYTRACING_INPUT),
         stride,
-        count,
+        items.size(),
       },
       Resource::Hint(Resource::Hint::HINT_ADDRESS_BUFFER),
-      { reinterpret_cast<const uint8_t*>(data), count * stride }
+      { reinterpret_cast<const uint8_t*>(items.data()), items.size_bytes() }
       );
   }
 
@@ -404,9 +401,9 @@ namespace RayGene3D
     std::vector<Box> tbox_items;
     std::vector<Box> bbox_items;
 
-    const auto inst_items = prop_buffer_inst->GetObjectItem("binary")->GetRawItems<Instance>(0);
-    const auto trng_items = prop_buffer_trng->GetObjectItem("binary")->GetRawItems<Triangle>(0);
-    const auto vert_items = prop_buffer_vert->GetObjectItem("binary")->GetRawItems<Vertex>(0);
+    const auto inst_items = prop_buffer_inst->GetObjectItem("binary")->GetRawItems<Instance>();
+    const auto trng_items = prop_buffer_trng->GetObjectItem("binary")->GetRawItems<Triangle>();
+    const auto vert_items = prop_buffer_vert->GetObjectItem("binary")->GetRawItems<Vertex>();
 
     CreateTraceBufferInst();
     CreateTraceBufferTrng();
