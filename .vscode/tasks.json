@@ -3,6 +3,9 @@
   "tasks": [
     {
       "label": "cmake configure (Debug)",
+      "windows": {
+        "args": ["--preset", "windows"]
+      },
       "type": "shell",
       "command": "cmake",
       "args": [
@@ -17,6 +20,10 @@
     },
     {
       "label": "build raygene3d-demo (Debug)",
+      "windows": {
+        "args": ["--build", "--preset", "windows-debug", "--target", "raygene3d-demo", "--parallel", "4"],
+        "problemMatcher": "$msCompile"
+      },
       "type": "shell",
       "command": "cmake",
       "args": [

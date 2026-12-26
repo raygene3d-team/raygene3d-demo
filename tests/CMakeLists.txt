@@ -2,6 +2,9 @@ target_compile_definitions(${NAME}-demo PRIVATE RAYGENE_GPU_TESTS)
 option(RAYGENE_STRICT_VALIDATION "Fail GPU tests on graphics API validation errors" OFF)
 
 function(raygene_gpu_tests api)
+  if(WIN32)
+    list(APPEND ARGN pixels)
+  endif()
   foreach(scenario IN LISTS ARGN)
     add_test(NAME ${api}.${scenario} COMMAND ${NAME}-demo --${api}-smoke ${scenario})
     set_tests_properties(${api}.${scenario} PROPERTIES

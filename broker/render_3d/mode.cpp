@@ -466,11 +466,11 @@ namespace RayGene3D
         {{}, {}, present_compute_arguments}
       };
 
-      const auto& present_camera_data = scope.camera_data->CreateView("render_3d_present_camera_data",
+      const auto& present_screen_data = scope.screen_data->CreateView("render_3d_present_screen_data",
         Usage(USAGE_CONSTANT_DATA)
       );
       const std::shared_ptr<View> ub_views[] = {
-        present_camera_data,
+        present_screen_data,
       };
 
       const auto& present_color_target = scope.color_target->CreateView("render_3d_present_color_target",

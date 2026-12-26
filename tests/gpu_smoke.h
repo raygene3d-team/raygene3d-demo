@@ -5,12 +5,66 @@
 #endif
 #include "../broker/render_3d_broker.h"
 #include <GLFW/glfw3.h>
+#include <algorithm>
 #include <stdexcept>
 
 namespace RayGene3D
 {
+#ifdef _WIN32
+  // Capture the client area only, including GPU-composited content.
+  inline bool HasScenePixels(GLFWwindow* window)
+  {
+    const auto hwnd = glfwGetWin32Window(window);
+    RECT rect{};
+    if (!GetClientRect(hwnd, &rect) || rect.right <= 0 || rect.bottom <= 0)
+      throw std::runtime_error("No drawable client area for pixel test");
+
+    BITMAPINFO info{};
+    info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    info.bmiHeader.biWidth = rect.right;
+    info.bmiHeader.biHeight = -rect.bottom;
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    info.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    const auto dc = CreateCompatibleDC(nullptr);
+    const auto bitmap = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &bits, nullptr, 0);
+    const auto previous = dc && bitmap ? SelectObject(dc, bitmap) : nullptr;
+    const bool captured = previous && PrintWindow(hwnd, dc, PW_CLIENTONLY | PW_RENDERFULLCONTENT) && GdiFlush();
+
+    // Ignore alpha, window edges and small overlays. Sponza should have
+    // substantial non-black content and a range of brightness levels.
+    constexpr int columns = 64, rows = 36;
+    int visible = 0, darkest = 255, brightest = 0;
+    if (captured)
+    {
+      const auto pixels = static_cast<const RGBQUAD*>(bits);
+      for (int y = 0; y < rows; ++y)
+        for (int x = 0; x < columns; ++x)
+        {
+          const int u = rect.right * (columns + 2 * x + 1) / (4 * columns);
+          const int v = rect.bottom * (rows + 2 * y + 1) / (4 * rows);
+          const auto& pixel = pixels[v * rect.right + u];
+          const int value = (pixel.rgbRed + pixel.rgbGreen + pixel.rgbBlue) / 3;
+          if (value > 8) ++visible;
+          darkest = std::min(darkest, value);
+          brightest = std::max(brightest, value);
+        }
+    }
+    if (previous) SelectObject(dc, previous);
+    if (bitmap) DeleteObject(bitmap);
+    if (dc) DeleteDC(dc);
+    if (!captured) throw std::runtime_error("Failed to capture demo window for pixel test");
+    BLAST_LOG("Frame samples: %d/%d visible, brightness %d..%d", visible, columns * rows, darkest, brightest);
+    return visible >= columns * rows / 10 && brightest - darkest >= 16;
+  }
+#endif
+
   inline bool SmokeSupported(const std::string& scenario, const Device& device)
   {
+#ifdef _WIN32
+    if (scenario == "pixels") return true;
+#endif
     if (scenario != "shadows" && scenario != "mesh" && scenario != "rt" &&
         scenario != "mesh-rt" && scenario != "resize" &&
         scenario != "fallback" && scenario != "fallback-no-rt" && scenario != "fallback-no-mesh")
@@ -44,6 +98,19 @@ namespace RayGene3D
         throw std::runtime_error("No frames presented");
     };
     frames();
+#ifdef _WIN32
+    if (scenario == "pixels")
+    {
+      // Allow the desktop compositor to catch up after startup.
+      for (int attempt = 0; attempt < 3; ++attempt)
+      {
+        glfwWaitEventsTimeout(0.05);
+        if (HasScenePixels(window)) return;
+        if (attempt < 2) frames();
+      }
+      throw std::runtime_error("Presented Sponza frame is black or lacks contrast");
+    }
+#endif
     if (scenario.starts_with("fallback"))
     {
       const bool mesh = device.GetMeshShaderSupported();

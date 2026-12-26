@@ -235,7 +235,13 @@ Tests requiring unavailable features report **Skipped**. The fallback tests alwa
 
 Vulkan, Direct3D 11 and Direct3D 12 use framebuffer pixels for the swapchain, camera, screen targets and UI. The demo pauses rendering while minimized or with a zero-sized framebuffer. On resize it waits for outstanding GPU work, updates the swapchain and rebuilds screen-dependent passes while retaining scene assets. Other backends keep their existing resize behavior.
 
-The default Windows build registers eight Vulkan rendering tests, seventeen Vulkan failure tests, two D3D11 tests and five D3D12 tests. Each single-backend preset registers only the tests for its API. Use the corresponding build directory with CTest.
+On Windows, the `pixels` tests sample the central half of the demo window in each dimension after presentation. They check that at least 10% of 2,304 samples have mean RGB brightness above 8 and that the brightness range spans at least 16 levels. The test allows three attempts for compositor startup. It detects blank or flat frames without saving screenshots. A passing result does not guarantee correct shading.
+
+```sh
+ctest --test-dir build/windows -C Release -R "[.]pixels$" --output-on-failure
+```
+
+The default Windows build registers nine Vulkan rendering tests, seventeen Vulkan failure tests, three D3D11 tests and six D3D12 tests. Each single-backend preset registers only the tests for its API. Use the corresponding build directory with CTest.
 
 ```sh
 ctest --test-dir build/windows -C Release -L dx11 --output-on-failure
