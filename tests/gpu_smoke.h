@@ -166,7 +166,12 @@ namespace RayGene3D
         if (device.GetPresentedFrames() == before || !screen ||
             device.GetExtentX() != uint32_t(x) || device.GetExtentY() != uint32_t(y) ||
             screen->GetSizeX() != uint32_t(x) || screen->GetSizeY() != uint32_t(y))
+        {
+          BLAST_LOG("Resize mismatch: window %dx%d, framebuffer %dx%d, swapchain %ux%u, backbuffer %ux%u",
+            w, h, x, y, device.GetExtentX(), device.GetExtentY(),
+            screen ? screen->GetSizeX() : 0u, screen ? screen->GetSizeY() : 0u);
           throw std::runtime_error("Swapchain, presentation or backbuffer resize failed");
+        }
         BLAST_LOG("Presented with matching swapchain and backbuffer at %dx%d", x, y);
       }
       return;

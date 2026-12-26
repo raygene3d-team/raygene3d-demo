@@ -2,16 +2,27 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "RayGene3D Demo (Windows Debug)",
-      "type": "cppvsdbg",
+      "name": "RayGene3D Demo (macOS Debug)",
+      "type": "cppdbg",
       "request": "launch",
-      "program": "${workspaceFolder}/build/windows/bin/Debug/raygene3d-demo.exe",
+      "program": "${workspaceFolder}/build/macos/bin/Debug/raygene3d-demo",
       "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal",
-      "preLaunchTask": "build raygene3d-demo (Debug)"
+      "MIMode": "lldb",
+      "externalConsole": false,
+      "preLaunchTask": "build raygene3d-demo (Debug)",
+      "windows": {
+        "presentation": {
+          "hidden": true
+        }
+      },
+      "linux": {
+        "presentation": {
+          "hidden": true
+        }
+      }
     },
     {
-      "name": "RayGene3D Demo (Linux/macOS Debug)",
+      "name": "RayGene3D Demo (Linux Debug)",
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/raygene3d-demo",
@@ -31,11 +42,34 @@
         ]
       },
       "osx": {
-        "MIMode": "lldb",
-        "externalConsole": false,
-        "miDebuggerPath": "${env:HOME}/.vscode/extensions/ms-vscode.cpptools-1.35.6-darwin-arm64/debugAdapters/lldb-mi/bin/lldb-mi"
+        "presentation": {
+          "hidden": true
+        }
+      },
+      "windows": {
+        "presentation": {
+          "hidden": true
+        }
+      }
+    },
+    {
+      "name": "RayGene3D Demo (Windows MSVC)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/windows/bin/Debug/raygene3d-demo.exe",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "preLaunchTask": "build raygene3d-demo (Debug)",
+      "osx": {
+        "presentation": {
+          "hidden": true
+        }
+      },
+      "linux": {
+        "presentation": {
+          "hidden": true
+        }
       }
     }
   ]
 }
-

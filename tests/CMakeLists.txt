@@ -10,7 +10,10 @@ function(raygene_gpu_tests api)
     set_tests_properties(${api}.${scenario} PROPERTIES
       WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" LABELS "gpu;${api}"
       RUN_SERIAL TRUE TIMEOUT 240 SKIP_RETURN_CODE 77)
-    if(RAYGENE_STRICT_VALIDATION)
+    if(api STREQUAL "metal")
+      set_tests_properties(${api}.${scenario} PROPERTIES
+        ENVIRONMENT "MTL_DEBUG_LAYER=1" FAIL_REGULAR_EXPRESSION "MTL command buffer error")
+    elseif(RAYGENE_STRICT_VALIDATION)
       if(api STREQUAL "vulkan")
         set_tests_properties(${api}.${scenario} PROPERTIES
           ENVIRONMENT "VK_LAYER_VALIDATE_SYNC=true;VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT"
@@ -46,4 +49,7 @@ if(DX11 IN_LIST RAYGENE_BACKENDS)
 endif()
 if(DX12 IN_LIST RAYGENE_BACKENDS)
   raygene_gpu_tests(dx12 shadows mesh rt mesh-rt resize)
+endif()
+if(METAL IN_LIST RAYGENE_BACKENDS)
+  raygene_gpu_tests(metal shadows mesh resize rt mesh-rt)
 endif()

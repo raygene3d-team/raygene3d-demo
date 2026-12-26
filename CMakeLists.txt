@@ -71,7 +71,12 @@ set_target_properties(${NAME}-demo PROPERTIES
 
 add_subdirectory(${NAME}-wrap)
 add_subdirectory(${NAME}-util)
+# Use the core's full platform defaults even in older single-backend build trees.
+unset(RAYGENE_BACKENDS CACHE)
 add_subdirectory(${NAME}-core)
+# Keep the resolved list for tests and the build summary, not as a user option.
+set(RAYGENE_BACKENDS "${RAYGENE_BACKENDS}")
+unset(RAYGENE_BACKENDS CACHE)
 
 # Public property and type headers expose these dependencies to consumers.
 target_link_libraries(${NAME}-util

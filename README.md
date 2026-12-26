@@ -14,14 +14,14 @@ Demo shows how to use:
 
 RayGene3D provides a common interface for multiple graphics APIs. This demo builds with C++20.
 
-The demo selects Vulkan on Windows and Linux and Metal on macOS. The Windows build also includes Direct3D 11 and 12, and the macOS build includes Vulkan.
+Each build includes every graphics backend supported on the target platform. Select the active backend in [setup.json](setup.json).
 
 ## Requirements
 
 - [CMake 3.25 or newer](https://cmake.org/download/) and a C++20 compiler
-- The default build uses the [Vulkan SDK](https://vulkan.lunarg.com/) with DXC. Set `VULKAN_SDK` before configuring.
+- The build uses the [Vulkan SDK](https://vulkan.lunarg.com/) with DXC. Set `VULKAN_SDK` before configuring.
 
-On Windows builds with Vulkan or Direct3D 12 copy `dxcompiler.dll` next to the executable for both Debug and Release.
+On Windows, CMake copies `dxcompiler.dll` next to the executable after linking.
 
 On macOS the Metal backend needs the SPIRV-Cross headers and the MSL, GLSL and core libraries.
 If these are installed separately, pass their installation prefix with `-DCMAKE_PREFIX_PATH=/path/to/prefix`.
@@ -29,23 +29,17 @@ Metal uses DXC for HLSL by default. For GLSL input, configure with `-DRAYGENE_MS
 
 ## Graphics backends
 
-Use a [preset](#available-presets) for the usual builds. By default Windows builds Vulkan, DX11 and DX12, Linux builds Vulkan, and macOS builds Vulkan and Metal.
+Build once with a [platform preset](#available-presets). Set the top-level `device_api` field in `setup.json`, save it and restart the demo. Switching APIs requires no rebuild. The demo ignores the old `RAYGENE_BACKENDS` cache setting.
 
-For a custom build, set `RAYGENE_BACKENDS` to one or more supported names. Quote lists such as `"VULKAN;DX12"` in the shell. This setting replaces the four `RAYGENE_ENABLE_<backend>` switches. When migrating a custom build, pass your selection explicitly or use a fresh preset for platform defaults.
+| Platform | Supported values | Default (`auto`) |
+| --- | --- | --- |
+| macOS | `metal`, `vulkan` | Metal |
+| Windows | `vulkan`, `dx11`, `dx12` | Vulkan |
+| Linux | `vulkan` | Vulkan |
 
-```sh
-cmake -S . -B build/vulkan -DRAYGENE_BACKENDS=VULKAN
-cmake --build build/vulkan --config Release
-```
+For example, set `"device_api": "vulkan"` to use Vulkan on macOS. Use `"device_api": "auto"` or omit the field for a portable configuration. Automatic selection uses the platform default without probing GPU capabilities. An unavailable or unknown selection stops startup and lists the compiled backends.
 
-With Vulkan disabled, Direct3D 12 and the default Metal shader path still require DXC.
-CMake searches the SDK and standard prefixes for `include/dxc/dxcapi.h` and the dxcompiler library.
-Direct3D 11 alone requires neither DXC nor the Vulkan SDK.
-
-To select a compiled backend at startup, add a top-level field such as `"device_api": "vulkan"` to `setup.json`.
-Accepted values are `auto`, `vulkan`, `dx11`, `dx12` and `metal`.
-Omitting the field or using `auto` selects the first compiled backend in this order вЂ” Metal, Vulkan, Direct3D 12, Direct3D 11.
-This choice does not probe GPU capabilities. An unavailable or unknown selection stops startup and lists the compiled backends.
+In VS Code, select the demo for your platform in Run and Debug. Use F5 to debug or Ctrl+F5 to run without debugging. Both use the same Debug executable and read `setup.json` from the repository root.
 
 ### Runtime GPU diagnostics
 
@@ -102,14 +96,9 @@ Each name in the last two columns works with both `cmake --build --preset` and `
 | Configure preset | Generator | Compiled backends | Debug | Release |
 | --- | --- | --- | --- | --- |
 | `windows` | Visual Studio x64 | Vulkan, DX11, DX12 | `windows-debug` | `windows-release` |
-| `windows-vulkan` | Visual Studio x64 | Vulkan | `windows-vulkan-debug` | `windows-vulkan-release` |
-| `windows-dx11` | Visual Studio x64 | DX11 | `windows-dx11-debug` | `windows-dx11-release` |
-| `windows-dx12` | Visual Studio x64 | DX12 | `windows-dx12-debug` | `windows-dx12-release` |
 | `windows-ninja` | Ninja Multi-Config | Vulkan, DX11, DX12 | `windows-ninja-debug` | `windows-ninja-release` |
 | `linux` | Ninja Multi-Config | Vulkan | `linux-debug` | `linux-release` |
 | `macos` | Xcode | Metal, Vulkan | `macos-debug` | `macos-release` |
-| `macos-metal` | Xcode | Metal | `macos-metal-debug` | `macos-metal-release` |
-| `macos-vulkan` | Xcode | Vulkan | `macos-vulkan-debug` | `macos-vulkan-release` |
 
 The Windows Visual Studio presets use CMake's default generator. If your environment overrides it, select an installed Visual Studio generator with `-G` during configuration.
 For `windows-ninja`, use an x64 Developer PowerShell with Ninja on `PATH`.
@@ -131,21 +120,21 @@ No display or GPU is needed for this check. Use a fresh build directory when cha
 After replacing the bundled files, rerun the probe with e.g. `cmake --preset windows -U RAYGENE_GLFW_LINKS`.
 
 [BuildSummary.cmake](cmake/BuildSummary.cmake) reports the target, compiler, generator, window API, compiled graphics backends and build options.
-Vulkan and DXC paths appear only when the selected backends use them. These are build dependencies. Runtime GPU and driver capabilities are checked separately.
+Vulkan and DXC are build dependencies on all platforms. Runtime GPU and driver capabilities are checked separately.
 
 ### Configure and build in one command
 
 A workflow runs configuration followed by the selected build. Choose the command for your platform.
 
 ```sh
-cmake --workflow --preset windows-vulkan-release
+cmake --workflow --preset windows-release
 cmake --workflow --preset linux-release
-cmake --workflow --preset macos-metal-debug
+cmake --workflow --preset macos-debug
 ```
 
 Use `cmake --list-presets=all` to see configure, build and workflow names.
 Each configure preset has its own cache in `build/<preset>/`. Executables go in `bin/<configuration>/` and static libraries in `lib/<configuration>/` under that directory.
-For example, run `./build/linux/bin/Release/raygene3d-demo` or `./build/macos-metal/bin/Debug/raygene3d-demo` from the repository root.
+For example, run `./build/linux/bin/Release/raygene3d-demo` or `./build/macos/bin/Debug/raygene3d-demo` from the repository root.
 
 ### Advanced compiler settings
 
@@ -218,22 +207,30 @@ cmake --build --preset windows-release
 ctest --test-dir build/windows -C Release -L gpu --output-on-failure
 ```
 
-Each rendering test renders three frames per state and exits automatically. Tests run serially because they share the asset cache and overwrite `blast3d.log`. CTest keeps the combined output in `build/windows/Testing/Temporary/LastTest.log`. The tests select their graphics API and Sponza without editing `setup.json`. They use the configured GPU ordinal and window dimensions.
+On macOS, run the native Metal tests with Metal API validation enabled by CTest.
+
+```sh
+cmake --preset macos -DRAYGENE_GPU_TESTS=ON
+cmake --build --preset macos-release
+ctest --test-dir build/macos -C Release -L metal --output-on-failure
+```
+
+Each rendering test renders three frames per state and exits automatically. Tests run serially because they share the asset cache and overwrite `blast3d.log`. CTest keeps the combined output in `build/<preset>/Testing/Temporary/LastTest.log`. The tests select their graphics API and Sponza without editing `setup.json`. They use the configured GPU ordinal and window dimensions.
 
 | Test | Coverage |
 | --- | --- |
-| `dx11.shadows`, `dx12.shadows`, `vulkan.shadows` | IA with no shadows, cubemap and software tracing |
-| `dx12.mesh`, `vulkan.mesh` | Mesh shaders with no shadows, cubemap and software tracing |
-| `dx12.rt`, `vulkan.rt` | IA with hardware-traced shadows |
-| `dx12.mesh-rt`, `vulkan.mesh-rt` | Mesh shaders with hardware-traced shadows |
+| `dx11.shadows`, `dx12.shadows`, `vulkan.shadows`, `metal.shadows` | IA with no shadows, cubemap and software tracing |
+| `dx12.mesh`, `vulkan.mesh`, `metal.mesh` | Mesh shaders with no shadows, cubemap and software tracing |
+| `dx12.rt`, `vulkan.rt`, `metal.rt` | IA with hardware-traced shadows |
+| `dx12.mesh-rt`, `vulkan.mesh-rt`, `metal.mesh-rt` | Mesh shaders with hardware-traced shadows |
 | `vulkan.fallback` | Disable both optional features and verify IA with software-traced shadows |
 | `vulkan.fallback-no-rt` | Disable tracing and retain mesh shaders when supported |
 | `vulkan.fallback-no-mesh` | Disable mesh shaders and retain hardware tracing when supported |
-| `dx11.resize`, `dx12.resize`, `vulkan.resize` | Shrink to a non-aligned size and restore. At both sizes verify presentation and matching framebuffer, swapchain and backbuffer dimensions |
+| `dx11.resize`, `dx12.resize`, `vulkan.resize`, `metal.resize` | Shrink to a non-aligned size and restore. At both sizes verify presentation and matching framebuffer, swapchain and backbuffer dimensions |
 
 Tests requiring unavailable features report **Skipped**. The fallback tests always run. They restrict optional features before Vulkan device creation, exercise the F2 and F3 handlers, request both modes directly and check presentation. Run them with `ctest --test-dir build/windows -C Release -R vulkan.fallback --output-on-failure`. These smoke tests exercise the renderer directly. Keyboard input and pixel accuracy still need separate checks.
 
-Vulkan, Direct3D 11 and Direct3D 12 use framebuffer pixels for the swapchain, camera, screen targets and UI. The demo pauses rendering while minimized or with a zero-sized framebuffer. On resize it waits for outstanding GPU work, updates the swapchain and rebuilds screen-dependent passes while retaining scene assets. Other backends keep their existing resize behavior.
+All backends use framebuffer pixels for the presentation surface, camera, screen targets and UI. The demo pauses rendering while minimized or with a zero-sized framebuffer. On resize it waits for outstanding GPU work, updates the swapchain or Metal drawable size and rebuilds screen-dependent passes while retaining scene assets.
 
 On Windows, the `pixels` tests sample the central half of the demo window in each dimension after presentation. They check that at least 10% of 2,304 samples have mean RGB brightness above 8 and that the brightness range spans at least 16 levels. The test allows three attempts for compositor startup. It detects blank or flat frames without saving screenshots. A passing result does not guarantee correct shading.
 
@@ -241,7 +238,7 @@ On Windows, the `pixels` tests sample the central half of the demo window in eac
 ctest --test-dir build/windows -C Release -R "[.]pixels$" --output-on-failure
 ```
 
-The default Windows build registers nine Vulkan rendering tests, seventeen Vulkan failure tests, three D3D11 tests and six D3D12 tests. Each single-backend preset registers only the tests for its API. Use the corresponding build directory with CTest.
+The default Windows build registers nine Vulkan rendering tests, seventeen Vulkan failure tests, three D3D11 tests and six D3D12 tests. Use CTest labels to select a backend for testing.
 
 ```sh
 ctest --test-dir build/windows -C Release -L dx11 --output-on-failure

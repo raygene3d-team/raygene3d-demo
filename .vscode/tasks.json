@@ -6,6 +6,9 @@
       "windows": {
         "args": ["--preset", "windows"]
       },
+      "osx": {
+        "args": ["--preset", "macos"]
+      },
       "type": "shell",
       "command": "cmake",
       "args": [
@@ -23,6 +26,9 @@
       "windows": {
         "args": ["--build", "--preset", "windows-debug", "--target", "raygene3d-demo", "--parallel", "4"],
         "problemMatcher": "$msCompile"
+      },
+      "osx": {
+        "args": ["--build", "--preset", "macos-debug", "--target", "raygene3d-demo", "--parallel", "8"]
       },
       "type": "shell",
       "command": "cmake",

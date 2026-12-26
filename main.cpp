@@ -369,6 +369,19 @@ namespace RayGene3D
       layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
       nswin.contentView.layer = layer;
       nswin.contentView.wantsLayer = YES;
+      // Both native Metal and MoltenVK draw in framebuffer pixels.
+      layer.contentsScale = nswin.backingScaleFactor;
+      glfwSetWindowContentScaleCallback(glfw, [](GLFWwindow* window, float scale, float) {
+        NSWindow* native = glfwGetCocoaWindow(window);
+        native.contentView.layer.contentsScale = scale;
+      });
+      int width, height;
+      glfwGetFramebufferSize(glfw, &width, &height);
+      if (width > 0 && height > 0)
+      {
+        extent_x = width;
+        extent_y = height;
+      }
       window_handle = (__bridge void*)layer;
 #endif
       if (!window_handle) throw std::runtime_error("GLFW returned no native window handle");
@@ -692,7 +705,14 @@ namespace RayGene3D
             glfwSetWindowUserPointer(glfw, this);
 
             glfwSetCursorPosCallback(glfw, [](GLFWwindow* window, double xpos, double ypos)
-              { reinterpret_cast<GLFWWrapper*>(glfwGetWindowUserPointer(window))->render_ui_broker->OnCursor(xpos, ypos); }
+              {
+                auto* app = static_cast<GLFWWrapper*>(glfwGetWindowUserPointer(window));
+                int width, height;
+                glfwGetWindowSize(window, &width, &height);
+                if (width > 0 && height > 0)
+                  app->render_ui_broker->OnCursor(xpos * app->prop_extent_x->GetUint() / width,
+                    ypos * app->prop_extent_y->GetUint() / height);
+              }
             );
             glfwSetKeyCallback(glfw, [](GLFWwindow* window, int key, int scancode, int action, int mods)
               { reinterpret_cast<GLFWWrapper*>(glfwGetWindowUserPointer(window))->render_ui_broker->OnKeyboard(key, scancode, action, mods); }
@@ -827,6 +847,7 @@ int main(int argc, char** argv)
     std::string scenario;
     std::string test_api;
     if (argc >= 2 && (std::strcmp(argv[1], "--vulkan-smoke") == 0 ||
+                      std::strcmp(argv[1], "--metal-smoke") == 0 ||
                       std::strcmp(argv[1], "--dx11-smoke") == 0 ||
                       std::strcmp(argv[1], "--dx12-smoke") == 0))
     {
