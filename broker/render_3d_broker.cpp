@@ -40,7 +40,7 @@ namespace RayGene3D
   {
     if (requested == HW_TRACED_SHADOW && !scope.core->GetDevice()->GetRayTracingSupported())
     {
-      BLAST_LOG("Hardware tracing unavailable, using software-traced shadows");
+      BLAST_WARN("Hardware tracing unavailable, using software-traced shadows");
       requested = SW_TRACED_SHADOW;
     }
     shadow = requested;
@@ -50,7 +50,7 @@ namespace RayGene3D
   {
     if (requested == MESH_PIPELINE && !scope.core->GetDevice()->GetMeshShaderSupported())
     {
-      BLAST_LOG("Mesh shaders unavailable, using IA");
+      BLAST_WARN("Mesh shaders unavailable, using IA");
       requested = IA_PIPELINE;
     }
     pipeline = requested;

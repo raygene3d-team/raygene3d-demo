@@ -13,7 +13,7 @@ if(APPLE)
 endif()
 
 if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
-  set(CMAKE_BUILD_TYPE Release CACHE STRING "Choose the type of build")
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Choose the type of build" FORCE)
 endif()
 
 if(NOT DEFINED CMAKE_RUNTIME_OUTPUT_DIRECTORY)
@@ -81,8 +81,9 @@ unset(RAYGENE_BACKENDS CACHE)
 # Public property and type headers expose these dependencies to consumers.
 target_link_libraries(${NAME}-util
   PUBLIC glm::glm nlohmann_json::nlohmann_json digestpp
-  PRIVATE stb tinyexr
+  PRIVATE stb tinyexr ${NAME}-log
 )
+target_link_libraries(${NAME}-core PRIVATE ${NAME}-log)
 target_link_libraries(${NAME}-wrap PUBLIC ${NAME}-util ${NAME}-core)
 
 target_link_libraries(${NAME}-demo PRIVATE

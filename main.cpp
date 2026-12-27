@@ -813,7 +813,7 @@ namespace RayGene3D
     GLFWWrapper()
     {
       glfwSetErrorCallback([](int code, const char* description) {
-        BLAST_LOG("GLFW error 0x%08x: %s", code, description ? description : "unknown error");
+        BLAST_ERROR("GLFW error 0x%08x: %s", code, description ? description : "unknown error");
       });
       if (!glfwInit())
         throw std::runtime_error("GLFW initialization failed. Check the display and window system.");
@@ -834,13 +834,11 @@ namespace RayGene3D
 
 int main(int argc, char** argv)
 {
-  //LogSystem::Init();
-
-  FILE* file = fopen("blast3d.log", "w");
-  if (file) { fclose(file); }
-
   try
   {
+    RayGene3D::Logger::Initialize();
+    const auto& log_path = RayGene3D::Logger::GetFilePath();
+    if (!log_path.empty()) BLAST_INFO("Log file: %s", log_path.c_str());
     RayGene3D::GLFWWrapper wrapper;
 
     const bool gpu_info = argc == 2 && std::strcmp(argv[1], "--gpu-info") == 0;
@@ -872,7 +870,7 @@ int main(int argc, char** argv)
   catch (const std::exception& e)
   {
     fprintf(stderr, "%s\n", e.what());
-    BLAST_LOG("%s", e.what());
+    BLAST_ERROR("%s", e.what());
     return 1;
   }
 }

@@ -620,7 +620,7 @@ namespace RayGene3D
         node.offset = instance_leaves[node.offset].offset;
         ++counter;
       }
-      BLAST_ASSERT(counter == instance_leaves.size())
+      BLAST_ASSERT(counter == instance_leaves.size());
 
         for (auto& node : nodes)
         {

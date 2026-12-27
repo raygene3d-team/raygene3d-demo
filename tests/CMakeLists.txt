@@ -1,4 +1,10 @@
 if(RAYGENE_CPU_TESTS)
+  add_executable(logging_tests logging_tests.cpp)
+  target_link_libraries(logging_tests PRIVATE ${NAME}-log)
+  set_target_properties(logging_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+  add_test(NAME cpu.logging COMMAND logging_tests)
+  set_tests_properties(cpu.logging PROPERTIES LABELS cpu)
+
   add_executable(property_tests property_tests.cpp)
   target_link_libraries(property_tests PRIVATE ${NAME}-util)
   set_target_properties(property_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
