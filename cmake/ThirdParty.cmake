@@ -64,6 +64,10 @@ add_library(spdlog STATIC
   "${SPDLOG_DIR}/src/bundled_fmtlib_format.cpp"
 )
 target_compile_definitions(spdlog PUBLIC SPDLOG_COMPILED_LIB)
+if(MSVC)
+  # Bundled fmt requires UTF-8 in both spdlog and consumers of its headers.
+  target_compile_options(spdlog PUBLIC /utf-8)
+endif()
 target_include_directories(spdlog PUBLIC "${SPDLOG_DIR}/include")
 target_link_libraries(spdlog PUBLIC Threads::Threads)
 
