@@ -12,13 +12,13 @@ Demo shows how to use:
 
 ## About RayGene3D
 
-RayGene3D provides a common interface for multiple graphics APIs. This demo builds with C++20.
+RayGene3D provides a common interface for multiple graphics APIs. This demo builds with C++23.
 
 Each build includes every graphics backend supported on the target platform. Select the active backend in [setup.json](setup.json).
 
 ## Requirements
 
-- [CMake 3.25 or newer](https://cmake.org/download/) and a C++20 compiler
+- [CMake 3.25 or newer](https://cmake.org/download/) and a C++23 compiler
 - The build uses the [Vulkan SDK](https://vulkan.lunarg.com/) with DXC. Set `VULKAN_SDK` before configuring.
 
 On Windows, CMake copies `dxcompiler.dll` next to the executable after linking.

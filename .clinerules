@@ -1,7 +1,7 @@
-# Project Rules: Cross-Platform C++20 + Dear ImGui (SDL3 & GLFW)
+# Project Rules: Cross-Platform C++23 + Dear ImGui (SDL3 & GLFW)
 
 ## 1. Core Tech Stack & Architecture
-- **Language Standard:** Modern C++20 (`CMAKE_CXX_STANDARD 20`, `CMAKE_CXX_STANDARD_REQUIRED ON`). Prefer RAII, `std::span`, `std::string_view`, `std::filesystem`, `std::unique_ptr`, and `std::expected` (if C++23 enabled) over raw `new`/`delete` or C-style macros.
+- **Language Standard:** Modern C++23 (`CMAKE_CXX_STANDARD 23`, `CMAKE_CXX_STANDARD_REQUIRED ON`). Prefer RAII, `std::span`, `std::string_view`, `std::filesystem`, `std::unique_ptr`, and `std::expected` over raw `new`/`delete` or C-style macros.
 - **Target Platforms:** Windows, macOS, Linux (Desktop), and iOS, Android (Mobile).
 - **UI Framework:** Dear ImGui (docking branch) with GPU-accelerated rendering.
 - **Platform Abstraction Layer (SDL3 vs. GLFW):**
@@ -34,7 +34,7 @@
 - **Asset & File Paths:** Never hardcode relative paths like `"assets/font.ttf"`. Resolve asset paths via `SDL_GetBasePath()` / `SDL_GetPrefPath()` (or `std::filesystem` relative to executable on GLFW) so Android APK assets and iOS app bundles load reliably.
 
 ## 5. CMake, vcpkg & Build Hygiene
-- Use modern target-based CMake (`target_link_libraries(app PRIVATE ...)`, `target_include_directories`, `target_compile_features(app PRIVATE cxx_std_20)`). Never use global `include_directories()` or `link_libraries()`.
+- Use modern target-based CMake (`target_link_libraries(app PRIVATE ...)`, `target_include_directories`, `target_compile_features(app PRIVATE cxx_std_23)`). Never use global `include_directories()` or `link_libraries()`.
 - Manage dependencies via `vcpkg.json` manifest mode (`sdl3`, `glfw3`, `imgui`).
 - Always generate `compile_commands.json` (`set(CMAKE_EXPORT_COMPILE_COMMANDS ON)`) so `clangd` stays synchronized.
 - When fixing compiler or linker errors, read the full error output first, check `CMakeLists.txt` and `vcpkg.json` features, and verify builds cleanly with `cmake --build` before concluding a task.
