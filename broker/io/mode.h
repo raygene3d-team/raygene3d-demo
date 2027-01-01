@@ -36,7 +36,18 @@ namespace RayGene3D
 {
   namespace IO
   {
-    class Mode;
+    struct MeshMaterial
+    {
+      glm::f32vec4 material_param_0{ 0.0f, 0.0f, 0.0f, 0.0f };
+      glm::f32vec4 material_param_1{ 0.0f, 0.0f, 0.0f, 0.0f };
+      glm::f32vec4 material_param_2{ 0.0f, 0.0f, 0.0f, 0.0f };
+      glm::f32vec4 material_param_3{ 0.0f, 0.0f, 0.0f, 0.0f };
+
+      uint32_t aaam_texture_index{ uint32_t(-1) };
+      uint32_t snno_texture_index{ uint32_t(-1) };
+      uint32_t eeet_texture_index{ uint32_t(-1) };
+      uint32_t mask_texture_index{ uint32_t(-1) };
+    };
 
     struct Mesh
     {
@@ -53,33 +64,18 @@ namespace RayGene3D
       glm::f32vec3 aabb_min = glm::f32vec3{ FLT_MAX, FLT_MAX, FLT_MAX };
       glm::f32vec3 aabb_max = glm::f32vec3{-FLT_MAX,-FLT_MAX,-FLT_MAX };
 
-      size_t degenerated_geom_tris_count{ 0u };
-      size_t degenerated_wrap_tris_count{ 0u };
-
-      double meshopt_avg_vertices{ 0.0 };
-      double meshopt_avg_triangles{ 0.0 };
-      double meshopt_avg_boundary{ 0.0 };
-      double meshopt_avg_connected{ 0.0 };
-      size_t meshopt_not_full{ 0u };
-
-      glm::f32vec4 material_param_0{ 0.0f, 0.0f, 0.0f, 0.0f };
-      glm::f32vec4 material_param_1{ 0.0f, 0.0f, 0.0f, 0.0f };
-      glm::f32vec4 material_param_2{ 0.0f, 0.0f, 0.0f, 0.0f };
-      glm::f32vec4 material_param_3{ 0.0f, 0.0f, 0.0f, 0.0f };
-
-      uint32_t aaam_texture_index{ uint32_t(-1) };
-      uint32_t snno_texture_index{ uint32_t(-1) };
-      uint32_t eeet_texture_index{ uint32_t(-1) };
-      uint32_t mask_texture_index{ uint32_t(-1) };
+      MeshMaterial material;
+      uint32_t atlas{ uint32_t(-1) };
 
     public:
+      Mesh(const MeshMaterial& material, uint32_t atlas) : material(material), atlas(atlas) {}
       Mesh(size_t idx_count, uint32_t idx_align, const glm::uvec3& idx_order,
         CByteData pos_data, uint32_t pos_stride, CByteData pos_idx_data, uint32_t pos_idx_stride, const glm::fmat4x4& pos_transform,
         CByteData nrm_data, uint32_t nrm_stride, CByteData nrm_idx_data, uint32_t nrm_idx_stride, const glm::fmat3x3& nrm_transform,
         CByteData tc0_data, uint32_t tc0_stride, CByteData tc0_idx_data, uint32_t tc0_idx_stride, const glm::fmat2x2& tc0_transform,
         uint32_t aaam_index, uint32_t snno_index, uint32_t eeet_index, uint32_t mask_index,
         const glm::f32vec4& param_0, const glm::f32vec4& param_1, const glm::f32vec4& param_2, const glm::f32vec4& param_3);
-      ~Mesh() {}
+
     };
 
 
@@ -93,12 +89,12 @@ namespace RayGene3D
       std::vector<Raw> aaam_items;
       std::vector<Raw> snno_items;
       std::vector<Raw> eeet_items;
-      std::vector<Raw> mask_items;
       std::vector<Box> boxes;
 
-      size_t meshlet_opt_count {0u};
+    protected:
+      void BuildGeometry();
 
-    public:
+    private:
       void CalculateTangents();
       void CalculateAtlas();
       void CalculateMeshlets();

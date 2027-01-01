@@ -41,7 +41,6 @@ set(brokers
   broker/render_ui_broker
   broker/scene_broker
   broker/trace_broker
-  broker/xatlas_broker
   broker/render_3d/mode
   broker/render_3d/scope
   broker/render_3d/mode/no_shadow

@@ -99,7 +99,6 @@ namespace RayGene3D
           { 0,  0, 64, FORMAT_R32G32B32_FLOAT, false },
           { 0, 12, 64, FORMAT_R8G8B8A8_UNORM, false },
           { 0, 16, 64, FORMAT_R32G32B32_FLOAT, false },
-          { 0, 28, 64, FORMAT_R32_UINT, false },
           { 0, 32, 64, FORMAT_R32G32B32_FLOAT, false },
           { 0, 44, 64, FORMAT_R32_FLOAT, false },
           { 0, 48, 64, FORMAT_R32G32_FLOAT, false },

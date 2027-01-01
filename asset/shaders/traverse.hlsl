@@ -42,11 +42,18 @@ struct Instance
   uint mlet_count; 
   uint bone_offset;
   uint bone_count;
+  uint vidx_offset;
+  uint vidx_count;
+  uint tidx_offset;
+  uint tidx_count;
   
   float3 bb_min;
   uint index;
   float3 bb_max;
-  uint flags;
+  uint atlas;
+
+  float3 bs_center;
+  float bs_raduis;
 
   float4 fparam_0;
   float4 fparam_1;
@@ -55,8 +62,6 @@ struct Instance
 
   uint4 uparam_0;
   uint4 uparam_1;
-  uint4 uparam_2;
-  uint4 uparam_3;
 };
 
 struct Ray

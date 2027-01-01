@@ -68,7 +68,7 @@ VK_BINDING(5) cbuffer constant3 : register(b3)
   float3 bb_min     : packoffset(c7.x);
   uint index        : packoffset(c7.w);
   float3 bb_max     : packoffset(c8.x);
-  uint flags        : packoffset(c8.w);
+  uint atlas        : packoffset(c8.w);
   
   float3 bs_center  : packoffset(c9.x);
   float bs_raduis   : packoffset(c9.w);
@@ -97,11 +97,10 @@ struct VSInput
   VK_LOCATION(0) float3 pos : register0;
   VK_LOCATION(1) float4 col : register1;
   VK_LOCATION(2) float3 nrm : register2;
-  VK_LOCATION(3) uint msk 	: register3;
-  VK_LOCATION(4) float3 tgn : register4;
-  VK_LOCATION(5) float sgn : register5;
-  VK_LOCATION(6) float2 tc0 : register6;
-  VK_LOCATION(7) float2 tc1 : register7;
+  VK_LOCATION(3) float3 tgn : register3;
+  VK_LOCATION(4) float sgn : register4;
+  VK_LOCATION(5) float2 tc0 : register5;
+  VK_LOCATION(6) float2 tc1 : register6;
 };
 
 struct VSOutput
@@ -110,9 +109,8 @@ struct VSOutput
   VK_LOCATION(1) float4 w_nrm_u : register1;
   VK_LOCATION(2) float4 w_tng_v : register2;
   VK_LOCATION(3) float2 tc1		: register3;
-  VK_LOCATION(4) uint mask 		: register4;
-  VK_LOCATION(5) float4 color   : register5;
-  VK_LOCATION(6) float4 pos     : SV_Position;
+  VK_LOCATION(4) float4 color   : register4;
+  VK_LOCATION(5) float4 pos     : SV_Position;
 };
 
 VSOutput vs_main(VSInput input)
@@ -124,7 +122,6 @@ VSOutput vs_main(VSInput input)
   output.w_nrm_u = float4(input.nrm, input.tc0.x);
   output.w_tng_v = float4(input.tgn, input.tc0.y);
   output.tc1 = input.tc1;
-  output.mask = input.msk;
   output.color = input.col;
   return output;
 }
@@ -181,8 +178,7 @@ struct PSInput
   VK_LOCATION(1) float4 w_nrm_u : register1;
   VK_LOCATION(2) float4 w_tng_v : register2;
   VK_LOCATION(3) float2 tc1		  : register3;
-  VK_LOCATION(4) uint mask 		  : register4;
-  VK_LOCATION(5) float4 color   : register5;
+  VK_LOCATION(4) float4 color   : register4;
 };
 
 struct PSOutput
@@ -270,7 +266,11 @@ PSOutput ps_main(PSInput input)
   const float mip = PerceptualRoughnessToMipmapLevel(perceptual_roughness, 6);
   const float3 gi_specular = reflection_map.SampleLevel(sampler1, r, mip).xyz;
     
-  const float3 gi_diffuse = lightmap_items.Sample(sampler1, float3(input.tc1/2048.0, input.mask)).xyz;
+  uint width, height, layers;
+  lightmap_items.GetDimensions(width, height, layers);
+  const float3 gi_diffuse = atlas < layers
+    ? lightmap_items.Sample(sampler1, float3(input.tc1 / float2(width, height), atlas)).xyz
+    : float3(0.0, 0.0, 0.0);
     
 
 

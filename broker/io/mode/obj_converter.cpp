@@ -97,13 +97,6 @@ namespace RayGene3D
       std::vector<std::string> texture_0_names;
       std::vector<std::string> texture_1_names;
       std::vector<std::string> texture_2_names;
-      std::vector<std::string> texture_3_names;
-
-
-      size_t vert_offset = 0;
-      size_t trng_offset = 0;
-      size_t mlet_offset = 0;
-      size_t bone_offset = 0;
 
       for (size_t i = 0; i < obj_shapes.size(); ++i)
       {
@@ -158,57 +151,14 @@ namespace RayGene3D
 
           if (mesh.vertices.empty() || mesh.triangles.empty()) continue;
 
-          //CalculateTangents(geometry);
-          //CalculateMeshlets(geometry);
-
-          Instance instance;
-          instance.transform = glm::identity<glm::fmat3x4>();
-
-          instance.aabb_min = mesh.aabb_min;
-          instance.index = scope.inst_buffer.Length();
-          instance.aabb_max = mesh.aabb_max;
-          instance.flags = 0;
-
-          const auto vert_count = mesh.vertices.size();
-          const auto vert_items = mesh.vertices.data();
-          scope.vert_buffer.Resize(scope.vert_buffer.Length() + vert_count);
-          scope.vert_buffer.Set({ vert_items, vert_count });
-
-          const auto trng_count = mesh.triangles.size();
-          const auto trng_items = mesh.triangles.data();
-          scope.trng_buffer.Resize(scope.trng_buffer.Length() + trng_count);
-          scope.trng_buffer.Set({ trng_items, trng_count });
-
-          const auto mlet_count = 0u;
-
-          const auto bone_count = 0u;
-
-          instance.vert_offset = vert_offset;
-          instance.vert_count = vert_count;
-          instance.trng_offset = trng_offset;
-          instance.trng_count = trng_count;
-          instance.mlet_offset = mlet_offset;
-          instance.mlet_count = mlet_count;
-          instance.bbox_offset = 0;
-          instance.bbox_count = 0;
-          
-
-          const auto& obj_material = obj_materials[material_id.first];
-
-          const auto debug = false;
-          if (debug)
+          auto& material = mesh.material;
+          if (material_id.first >= 0)
           {
-            instance.fparam_0 = glm::vec4(0.0f, 0.0f, 0.0f, 0.0f);
-            instance.fparam_1 = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
-            instance.fparam_2 = glm::vec4(0.0f, 0.0f, 0.0f, 0.0f);
-            instance.fparam_3 = glm::vec4(0.0f, 0.0f, 0.0f, 0.0f);
-          }
-          else
-          {
-            instance.fparam_0 = glm::vec4(obj_material.emission[0], obj_material.emission[1], obj_material.emission[2], obj_material.illum);
-            instance.fparam_1 = glm::vec4(obj_material.diffuse[0], obj_material.diffuse[1], obj_material.diffuse[2], obj_material.dissolve);
-            instance.fparam_2 = glm::vec4(obj_material.specular[0], obj_material.specular[1], obj_material.specular[2], obj_material.shininess);
-            instance.fparam_3 = glm::vec4(obj_material.transmittance[0], obj_material.transmittance[1], obj_material.transmittance[2], obj_material.ior);
+            const auto& obj_material = obj_materials.at(material_id.first);
+            material.material_param_0 = glm::vec4(obj_material.emission[0], obj_material.emission[1], obj_material.emission[2], obj_material.illum);
+            material.material_param_1 = glm::vec4(obj_material.diffuse[0], obj_material.diffuse[1], obj_material.diffuse[2], obj_material.dissolve);
+            material.material_param_2 = glm::vec4(obj_material.specular[0], obj_material.specular[1], obj_material.specular[2], obj_material.shininess);
+            material.material_param_3 = glm::vec4(obj_material.transmittance[0], obj_material.transmittance[1], obj_material.transmittance[2], obj_material.ior);
 
             const auto tex_reindex_fn = [](std::vector<std::string>& tex_names, const std::string& tex_name)
             {
@@ -228,45 +178,36 @@ namespace RayGene3D
             };
 
             const auto& texture_0_name = obj_material.diffuse_texname;
-            instance.aaam_layer = texture_0_name.empty() ? uint32_t(-1) : tex_reindex_fn(texture_0_names, texture_0_name);
+            material.aaam_texture_index = texture_0_name.empty() ? uint32_t(-1) : tex_reindex_fn(texture_0_names, texture_0_name);
             const auto& texture_1_name = obj_material.bump_texname;
-            instance.snno_layer = texture_1_name.empty() ? uint32_t(-1) : tex_reindex_fn(texture_1_names, texture_1_name);
+            material.snno_texture_index = texture_1_name.empty() ? uint32_t(-1) : tex_reindex_fn(texture_1_names, texture_1_name);
             const auto& texture_2_name = obj_material.specular_texname;
-            instance.eeet_layer = texture_2_name.empty() ? uint32_t(-1) : tex_reindex_fn(texture_2_names, texture_2_name);
-            //const auto& texture_3_name = obj_material.alpha_texname;
-            //instance.layer_3 = texture_3_name.empty() ? uint32_t(-1) : tex_reindex_fn(texture_3_names, texture_3_name);
+            material.eeet_texture_index = texture_2_name.empty() ? uint32_t(-1) : tex_reindex_fn(texture_2_names, texture_2_name);
 
             if (obj_material.illum != 7) // glass material
             {
-              instance.fparam_3 = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+              material.material_param_3 = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
             }
           }
 
-          scope.inst_buffer.Resize(scope.inst_buffer.Length() + 1, instance);
+          mesh_items.push_back(std::move(mesh));
         }
       }
 
 
-      for (size_t i = 0; i < texture_0_names.size(); ++i)
+      BuildGeometry();
+
+      const auto extent = 1u << (scope.texture_level - 1);
+      const auto load_textures = [&](TextureArrayLDR& array, const std::vector<std::string>& names)
       {
-        scope.aaam_array.Set(i, 0, texture_load_resize_fn(scope.path_name, texture_0_names[i], scope.texture_level).GetItems<glm::u8vec4>());
-      }
-
-      for (size_t i = 0; i < texture_1_names.size(); ++i)
-      {
-        scope.snno_array.Set(i, 0, texture_load_resize_fn(scope.path_name, texture_1_names[i], scope.texture_level).GetItems<glm::u8vec4>());
-      }
-
-      for (size_t i = 0; i < texture_2_names.size(); ++i)
-      {
-        scope.eeet_array.Set(i, 0, texture_load_resize_fn(scope.path_name, texture_2_names[i], scope.texture_level).GetItems<glm::u8vec4>());
-      }
-
-      //for (size_t i = 0; i < texture_3_names.size(); ++i)
-      //{
-      //  scope.array_3[i] = texture_load_resize_fn(scope.path_name, texture_3_names[i], scope.texture_level);
-      //}
-
+        if (names.empty()) return;
+        array = TextureArrayLDR(FORMAT_R8G8B8A8_UNORM, extent, extent, names.size());
+        for (size_t i = 0; i < names.size(); ++i)
+          array.Set(i, 0, texture_load_resize_fn(scope.path_name, names[i], scope.texture_level).GetItems<glm::u8vec4>());
+      };
+      load_textures(scope.aaam_array, texture_0_names);
+      load_textures(scope.snno_array, texture_1_names);
+      load_textures(scope.eeet_array, texture_2_names);
     }
 
     void OBJConverter::Export()

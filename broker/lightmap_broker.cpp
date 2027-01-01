@@ -34,6 +34,8 @@ namespace RayGene3D
 
   void LightmapBroker::Use()
   {
+    // Rasterize once, then reuse the input texture for all remaining samples.
+    if (samples_cur <= 1) scope.SetInputEnabled(samples_cur == 0);
     sw_traced_lightmap->Disable();
 
     if (samples_cur >= samples_max)
@@ -56,23 +58,7 @@ namespace RayGene3D
     }
 
     ++samples_cur;
-    
-    //hw_traced_lightmap->Disable();
-
-    switch (mode)
-    {
-    case SW_TRACED_BAKING:
-      sw_traced_lightmap->Enable(); break;
-    case HW_TRACED_BAKING:
-      //hw_traced_lightmap->Enable(); break;
-    default:
-      break;
-    }
-
-    //scope.core.GetDevice().Use();
-
-    //sw_traced_lightmap->Disable();
-    //hw_traced_lightmap->Disable();
+    if (mode == SW_TRACED_BAKING) sw_traced_lightmap->Enable();
   }
 
   LightmapBroker::LightmapBroker(Wrap& wrap)
@@ -80,15 +66,10 @@ namespace RayGene3D
     , scope(wrap.GetCore(), wrap.GetUtil())
   {
     Device::RegistrationGuard registrations(wrap.GetCore().GetDevice());
-    sw_traced_lightmap = std::unique_ptr<Lightmap::Mode>(new Lightmap::SWTracedAtlas(scope));
-    //hw_traced_lightmap = std::unique_ptr<Lightmap::Mode>(new Lightmap::HWTracedAtlas(scope));
+    sw_traced_lightmap = std::make_unique<Lightmap::SWTracedAtlas>(scope);
 
     samples_max = 100;
   }
 
-  LightmapBroker::~LightmapBroker()
-  {
-    sw_traced_lightmap.reset();
-    hw_traced_lightmap.reset();
-  }
+  LightmapBroker::~LightmapBroker() = default;
 }

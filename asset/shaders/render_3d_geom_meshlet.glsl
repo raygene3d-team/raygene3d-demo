@@ -105,7 +105,7 @@ struct Instance
     vec3 aabb_min;
     uint index;
     vec3 aabb_max;
-    uint flags;
+    uint atlas;
 
     vec3 bs_center;
     float bs_raduis;
@@ -323,7 +323,7 @@ void main()
   const float mip = PerceptualRoughnessToMipmapLevel(perceptual_roughness, 6);
   const vec3 gi_specular = textureLod(samplerCube(reflection_map, sampler1), r, mip).xyz;
     
-  const vec3 gi_diffuse = vec3(0.0, 0.0, 0.0); // * lightmap_items.Sample(sampler1, vec3(input.tc1, input.mask)).xyz;
+  const vec3 gi_diffuse = vec3(0.0, 0.0, 0.0);
     
 
 

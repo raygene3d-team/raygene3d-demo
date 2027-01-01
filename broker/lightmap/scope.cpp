@@ -27,55 +27,12 @@ THE SOFTWARE.
 ================================================================================*/
 
 #include "scope.h"
+#include <bit>
 
 namespace RayGene3D
 {
   namespace Lightmap
   {
-    void RasterizeTriangle(const glm::f32vec2& p0, const glm::f32vec2& p1, const glm::f32vec2& p2,
-      uint32_t inst_id, uint32_t prim_id, uint32_t size_x, uint32_t size_y, uint32_t layer, Raw& raw)
-    {
-      const auto eval_barycentric_fn = [](const glm::f32vec2& p,
-        const glm::f32vec2& a, const glm::f32vec2& b, const glm::f32vec2& c)
-        {
-          const auto v0 = b - a, v1 = c - a, v2 = p - a;
-          const auto d00 = glm::dot(v0, v0);
-          const auto d01 = glm::dot(v0, v1);
-          const auto d11 = glm::dot(v1, v1);
-          const auto d20 = glm::dot(v2, v0);
-          const auto d21 = glm::dot(v2, v1);
-          const auto denom = d00 * d11 - d01 * d01;
-          const auto v = (d11 * d20 - d01 * d21) / denom;
-          const auto w = (d00 * d21 - d01 * d20) / denom;
-          const auto u = 1.0f - v - w;
-          return glm::f32vec3(u, v, w);
-        };
-
-      const auto bb_min = glm::ivec2(glm::floor(glm::min(p0, glm::min(p1, p2))));
-      const auto bb_max = glm::ivec2(glm::ceil(glm::max(p0, glm::max(p1, p2))));
-
-      for (auto n = bb_min.y; n < bb_max.y; ++n)
-      {
-        for (auto m = bb_min.x; m < bb_max.x; ++m)
-        {
-          const auto barycentric = eval_barycentric_fn(glm::f32vec2(m, n) + glm::f32vec2(0.5f, 0.5f), p0, p1, p2);
-          if (glm::any(glm::lessThan(barycentric, glm::zero<glm::f32vec3>()))
-            || glm::any(glm::greaterThan(barycentric, glm::one<glm::f32vec3>())))
-          {
-            continue;
-          }
-
-          const auto u = *reinterpret_cast<const uint32_t*>(&barycentric[0]);
-          const auto v = *reinterpret_cast<const uint32_t*>(&barycentric[1]);
-
-          const auto value = glm::u32vec4{ inst_id, prim_id, u, v };
-          const auto index = n * size_x + m;
-
-          raw.SetItem<glm::u32vec4>(value, size_t(size_x * size_y) * layer + index);
-        }
-      }
-    }
-
     void Scope::CreateScreenData()
     {
       screen_data = &core.GetDevice().CreateResource("lightmap_screen_data",
@@ -89,57 +46,91 @@ namespace RayGene3D
         );
     }
 
-    void Scope::CreateLightmapsInput()
+    void Scope::CreateLightmapsInput(std::span<const Instance> instances)
     {
-      const auto format = FORMAT_R32G32B32A32_UINT;
       const auto size_x = prop_atlas_size_x->GetUint();
       const auto size_y = prop_atlas_size_y->GetUint();
       const auto layers = prop_atlas_layers->GetUint();
-      const auto mipmap = 1u;
+      lightmaps_input = &core.GetDevice().CreateResource("lightmaps_input",
+        Resource::Tex2DDesc{ Usage(USAGE_RENDER_TARGET | USAGE_SHADER_RESOURCE), 1u, layers,
+          FORMAT_R32G32B32A32_UINT, size_x, size_y }, Resource::HINT_LAYERED_IMAGE);
 
-      auto raw = Raw(size_x * size_y * layers, glm::u32vec4{ uint32_t(-1), uint32_t(-1), 0, 0 });
+      auto& vertices = scene_buffer_vert.CreateView("lightmap_input_tc1", USAGE_VERTEX_ARRAY);
+      auto& triangles = scene_buffer_trng.CreateView("lightmap_input_faces", USAGE_INDEX_ARRAY);
+      std::vector<std::vector<Batch::Entity>> draws(layers);
+      for (size_t i = 0; i < instances.size(); ++i)
       {
-        const auto ins_array = prop_inst->GetObjectItem("binary")->GetRawItems<Instance>();
-        const auto ins_count = ins_array.size();
-        const auto trg_array = prop_trng->GetObjectItem("binary")->GetRawItems<Triangle>();
-        const auto vrt_array = prop_vert->GetObjectItem("binary")->GetRawItems<Vertex>();
+        const auto& instance = instances[i];
+        if (instance.atlas >= layers || !instance.trng_count) continue;
+        if (i > UINT32_MAX / sizeof(Instance)) throw std::length_error("lightmap instance offset exceeds 32 bits");
 
-        for (uint32_t i = 0; i < ins_count; ++i)
-        {
-          const auto& ins = ins_array[i];
-
-          for (uint32_t j = 0; j < ins.trng_count; ++j)
-          {
-            const auto& trg = trg_array[ins.trng_offset + j];
-
-            const auto& vtx0 = vrt_array[ins.vert_offset + trg.idx[0]];
-            const auto& vtx1 = vrt_array[ins.vert_offset + trg.idx[1]];
-            const auto& vtx2 = vrt_array[ins.vert_offset + trg.idx[2]];
-
-            const auto& layer = vtx0.msk;
-            const auto& color = vtx0.col;
-
-            const auto p0 = vtx0.tc1;
-            const auto p1 = vtx1.tc1;
-            const auto p2 = vtx2.tc1;
-
-            RasterizeTriangle(p0, p1, p2, i, j, size_x, size_y, layer, raw);
-          }
-        }
+        draws[instance.atlas].push_back({
+          { vertices }, { triangles }, nullptr,
+          { 0, 1 },
+          { instance.vert_offset, instance.vert_count },
+          { size_t(instance.trng_offset) * 3, size_t(instance.trng_count) * 3 },
+          std::array<uint32_t, 4>{ uint32_t(i * sizeof(Instance)), 0, 0, 0 }
+        });
       }
 
-      lightmaps_input = &core.GetDevice().CreateResource("lightmaps_input",
-        Resource::Tex2DDesc
-        {
-          Usage(USAGE_SHADER_RESOURCE),
-          mipmap,
-          layers,
-          format,
-          size_x,
-          size_y,
-        },
-        Resource::Hint(Resource::HINT_LAYERED_IMAGE),
-        raw.GetBytes());
+      input_passes.reserve(layers);
+      for (uint32_t layer = 0; layer < layers; ++layer)
+      {
+        auto& pass = CreateInputPass(layer);
+        input_passes.push_back(&pass);
+        if (!draws[layer].empty()) CreateInputBatch(CreateInputConfig(pass, layer), layer, draws[layer]);
+      }
+    }
+
+    Pass& Scope::CreateInputPass(uint32_t layer)
+    {
+      auto& target = lightmaps_input->CreateView("lightmap_input_target_" + std::to_string(layer),
+        USAGE_RENDER_TARGET, { 0, 1 }, { layer, 1 });
+      // The tracing shader skips texels with invalid instance and primitive IDs.
+      constexpr float invalid_id = std::bit_cast<float>(UINT32_MAX);
+      const Pass::RTAttachment attachment{ target, std::array<float, 4>{ invalid_id, invalid_id, 0.f, 0.f } };
+      return core.GetDevice().CreatePass("lightmap_input_pass_" + std::to_string(layer),
+        Pass::TYPE_GRAPHIC, prop_atlas_size_x->GetUint(), prop_atlas_size_y->GetUint(), 1,
+        { &attachment, 1 }, {});
+    }
+
+    Config& Scope::CreateInputConfig(Pass& pass, uint32_t layer)
+    {
+      const auto width = prop_atlas_size_x->GetUint();
+      const auto height = prop_atlas_size_y->GetUint();
+      const auto suffix = std::to_string(layer);
+      const auto stages = Config::Compilation(Config::COMPILATION_VERT | Config::COMPILATION_FRAG);
+      const Config::IAState ia{ Config::TOPOLOGY_TRIANGLELIST, Config::INDEXER_32_BIT,
+        { { 0, offsetof(Vertex, tc1), sizeof(Vertex), FORMAT_R32G32_FLOAT, false } } };
+      const Config::RCState rc{ Config::FILL_SOLID, Config::CULL_NONE,
+        { { 0.f, 0.f, float(width), float(height), 0.f, 1.f } } };
+      const Config::DSState ds{ false, false, Config::COMPARISON_ALWAYS };
+      const Config::OMState om{ false, { Config::Blend{} } };
+
+      const std::pair<std::string, std::string> defines[] = {
+        { "ATLAS_WIDTH", std::to_string(width) }, { "ATLAS_HEIGHT", std::to_string(height) }
+      };
+      return pass.CreateConfig("lightmap_input_config_" + suffix,
+        "./asset/shaders/", "lightmap_geom_raster.hlsl", stages, { defines, std::size(defines) }, ia, rc, ds, om);
+    }
+
+    void Scope::CreateInputBatch(Config& config, uint32_t layer, const std::vector<Batch::Entity>& entities)
+    {
+      const ViewBinding instances[] = {
+        scene_buffer_inst.CreateView("lightmap_input_instances", USAGE_CONSTANT_DATA, { 0, sizeof(Instance) })
+      };
+      const ViewBinding geometry[] = {
+        trace_buffer_trng.CreateView("lightmap_input_triangles", USAGE_SHADER_RESOURCE),
+        trace_buffer_vert.CreateView("lightmap_input_vertices", USAGE_SHADER_RESOURCE)
+      };
+      config.CreateBatch("lightmap_input_batch_" + std::to_string(layer),
+        { entities.data(), entities.size() }, {}, {}, { instances, std::size(instances) },
+        {}, {}, { geometry, std::size(geometry) }, {});
+    }
+
+    void Scope::SetInputEnabled(bool enabled)
+    {
+      for (auto* pass : input_passes) pass->SetEnabled(enabled);
     }
 
     void Scope::CreateLightmapsAccum()
@@ -198,6 +189,9 @@ namespace RayGene3D
 
     void Scope::DestroyLightmapsInput()
     {
+      // Passes own their configs and batches. Release all views before their resources.
+      for (auto* pass : input_passes) core.GetDevice().DestroyPass(*pass);
+      input_passes.clear();
       if (lightmaps_input) core.GetDevice().DestroyResource(*lightmaps_input);
       lightmaps_input = nullptr;
     }
@@ -216,7 +210,6 @@ namespace RayGene3D
 
     Scope::Scope(Core& core, const std::unique_ptr<Util>& util)
       : core(core)
-      , util(util)
       , scene_buffer_inst(core.GetDevice().ObtainResource("scene_buffer_inst"))
       , scene_buffer_trng(core.GetDevice().ObtainResource("scene_buffer_trng"))
       , scene_buffer_vert(core.GetDevice().ObtainResource("scene_buffer_vert"))
@@ -229,31 +222,17 @@ namespace RayGene3D
       , trace_buffer_trng(core.GetDevice().ObtainResource("trace_buffer_trng"))
       , trace_buffer_vert(core.GetDevice().ObtainResource("trace_buffer_vert"))
     {
-      prop_scene = util->GetStorage()->GetTree()->GetObjectItem("scene");
-      {
-        prop_inst = prop_scene->GetObjectItem("buffer_inst");
-        prop_trng = prop_scene->GetObjectItem("buffer_trng");
-        prop_vert = prop_scene->GetObjectItem("buffer_vert");
-      }
-
-      prop_camera = util->GetStorage()->GetTree()->GetObjectItem("camera");
-      {
-        prop_counter = prop_camera->GetObjectItem("counter");
-      }
-
-      prop_lighting = util->GetStorage()->GetTree()->GetObjectItem("lighting");
-
-      prop_illumination = util->GetStorage()->GetTree()->GetObjectItem("illumination");
-      {
-        prop_atlas_size_x = prop_illumination->GetObjectItem("quality");
-        prop_atlas_size_y = prop_illumination->GetObjectItem("quality");
-        prop_atlas_layers = prop_illumination->GetObjectItem("limit");
-      }
+      const auto& tree = util->GetStorage()->GetTree();
+      const auto illumination = tree->GetObjectItem("illumination");
+      prop_atlas_size_x = illumination->GetObjectItem("quality");
+      prop_atlas_size_y = prop_atlas_size_x;
+      prop_atlas_layers = illumination->GetObjectItem("limit");
+      const auto instances = tree->GetObjectItem("scene")->GetObjectItem("buffer_inst")->GetObjectItem("binary");
 
       Device::RegistrationGuard registrations(core.GetDevice());
       CreateScreenData();
 
-      CreateLightmapsInput();
+      CreateLightmapsInput(instances->GetRawItems<Instance>());
       CreateLightmapsAccum();
       CreateLightmapsFinal();
 

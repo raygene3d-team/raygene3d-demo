@@ -36,7 +36,6 @@ THE SOFTWARE.
 #include "broker/render_ui_broker.h"
 
 #include "broker/trace_broker.h"
-#include "broker/xatlas_broker.h"
 #include "broker/io_broker.h"
 #include "broker/scene_broker.h"
 #include "broker/lightmap_broker.h"
@@ -455,7 +454,8 @@ namespace RayGene3D
         const auto& scene_name = config_property->GetObjectItem("scene")->GetObjectItem("path")->GetString();
         const auto& scene_path = config_path;
 
-        wrap->GetUtil()->GetStorage()->Load(ExtractName(scene_name), scene_property);
+        const auto scene_key = ExtractName(scene_name) + "-" + ExtractExtension(scene_name) + "-atlas-split-v2";
+        storage->Load(scene_key, scene_property);
 
         if (!scene_property)
         {
@@ -478,7 +478,7 @@ namespace RayGene3D
           io_broker.reset();
 
           scene_property = wrap->GetUtil()->GetStorage()->GetTree()->GetObjectItem("scene");
-          wrap->GetUtil()->GetStorage()->Save(ExtractName(scene_name), scene_property);
+          storage->Save(scene_key, scene_property);
         }
       }
       tree_property->SetObjectItem("scene", scene_property);
@@ -536,14 +536,6 @@ namespace RayGene3D
       tree_property->SetObjectItem("lighting", config_property->GetObjectItem("lighting"));
 
       tree_property->SetObjectItem("illumination", config_property->GetObjectItem("illumination"));
-
-      //{
-      //  auto xatlas_broker = std::shared_ptr<RayGene3D::XAtlasBroker>(new RayGene3D::XAtlasBroker(*wrap));
-
-      //  xatlas_broker->Use();
-
-      //  xatlas_broker.reset();
-      //}
 
       //{
       //  auto trace_broker = std::shared_ptr<RayGene3D::TraceBroker>(new RayGene3D::TraceBroker(*wrap));

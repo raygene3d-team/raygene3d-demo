@@ -31,15 +31,6 @@ THE SOFTWARE.
 #include "../../raygene3d-wrap/handle.h"
 #include <meshoptimizer.h>
 
-//#define STB_IMAGE_IMPLEMENTATION
-//#define STB_IMAGE_WRITE_IMPLEMENTATION
-//#define STB_IMAGE_RESIZE_IMPLEMENTATION
-//#include <stb/stb_image.h>
-//#include <stb/stb_image_write.h>
-//#include <stb/stb_image_resize.h>
-
-
-
 namespace RayGene3D
 {
   namespace IO
@@ -124,38 +115,15 @@ namespace RayGene3D
       for (size_t i = 0; i < idx_count / 3; ++i)
       {
         const auto vtx0 = create_vertex_fn(i * 3 + 0);
-        aabb_min = glm::min(aabb_min, vtx0.pos);
-        aabb_max = glm::max(aabb_max, vtx0.pos);
 
         const auto vtx1 = create_vertex_fn(i * 3 + 1);
-        aabb_min = glm::min(aabb_min, vtx1.pos);
-        aabb_max = glm::max(aabb_max, vtx1.pos);
 
         const auto vtx2 = create_vertex_fn(i * 3 + 2);
-        aabb_min = glm::min(aabb_min, vtx2.pos);
-        aabb_max = glm::max(aabb_max, vtx2.pos);
 
         const auto dp_10 = vtx1.pos - vtx0.pos;
         const auto dp_20 = vtx2.pos - vtx0.pos;
         const auto ng = glm::cross(dp_10, dp_20);
-        if (glm::length(ng) == 0.0f)
-        {
-          ++degenerated_geom_tris_count;
-          continue;
-        }
-
-        auto has_textures = false;
-        if (has_textures)
-        {
-          const auto duv_10 = vtx1.tc0 - vtx0.tc0;
-          const auto duv_20 = vtx2.tc0 - vtx0.tc0;
-          const auto det = glm::determinant(glm::fmat2x2(duv_10, duv_20));
-          if (det == 0.0f)
-          {
-            ++degenerated_wrap_tris_count;
-            continue;
-          }
-        }
+        if (glm::dot(ng, ng) == 0.0f) continue;
 
         Triangle triangle;
 
@@ -166,15 +134,7 @@ namespace RayGene3D
         triangles.push_back(triangle);
       }
 
-      material_param_0 = param_0;
-      material_param_1 = param_1;
-      material_param_2 = param_2;
-      material_param_3 = param_3;
-
-      aaam_texture_index = aaam_index;
-      snno_texture_index = snno_index;
-      eeet_texture_index = eeet_index;
-      mask_texture_index = mask_index;
+      material = { param_0, param_1, param_2, param_3, aaam_index, snno_index, eeet_index, mask_index };
     }
 
 
@@ -201,11 +161,7 @@ namespace RayGene3D
             return int32_t(mesh->triangles.size());
           };
 
-        input.m_getNumVerticesOfFace = [](const SMikkTSpaceContext* ctx, const int iFace)
-          {
-            const auto mesh = reinterpret_cast<const Mesh*>(ctx->m_pUserData);
-            return 3;
-          };
+        input.m_getNumVerticesOfFace = [](const SMikkTSpaceContext*, int) { return 3; };
 
         input.m_getPosition = [](const SMikkTSpaceContext* ctx, float fvPosOut[], int iFace, int iVert)
           {
@@ -318,23 +274,23 @@ namespace RayGene3D
 
       using XAtlasHandle = UniqueHandle<xatlas::Atlas*, xatlas::Destroy>;
       const XAtlasHandle atlas(xatlas::Create());
-      BLAST_ASSERT(atlas);
+      if (!atlas) throw std::runtime_error("xatlas creation failed");
 
       for (auto& mesh : mesh_items)
       {
         xatlas::MeshDecl mesh_decl;
         mesh_decl.vertexCount = mesh.vertices.size();
-        mesh_decl.vertexPositionData = reinterpret_cast<const uint8_t*>(mesh.vertices.data()) + 0u;
+        mesh_decl.vertexPositionData = &mesh.vertices.front().pos;
         mesh_decl.vertexPositionStride = uint32_t(sizeof(Vertex));
-        mesh_decl.vertexNormalData = reinterpret_cast<const uint8_t*>(mesh.vertices.data()) + 16u;
+        mesh_decl.vertexNormalData = &mesh.vertices.front().nrm;
         mesh_decl.vertexNormalStride = uint32_t(sizeof(Vertex));
-        mesh_decl.vertexUvData = reinterpret_cast<const uint8_t*>(mesh.vertices.data()) + 48u;
+        mesh_decl.vertexUvData = &mesh.vertices.front().tc0;
         mesh_decl.vertexUvStride = uint32_t(sizeof(Vertex));
         mesh_decl.indexCount = mesh.triangles.size() * 3u;
         mesh_decl.indexData = mesh.triangles.data();
         mesh_decl.indexFormat = xatlas::IndexFormat::UInt32;
         const auto res = xatlas::AddMesh(atlas.get(), mesh_decl);
-        BLAST_ASSERT(xatlas::AddMeshError::Success == res);
+        if (res != xatlas::AddMeshError::Success) throw std::runtime_error(xatlas::StringForEnum(res));
       }
 
       xatlas::ChartOptions chartOptions;
@@ -346,62 +302,125 @@ namespace RayGene3D
       packOptions.texelsPerUnit = texel_density;
       xatlas::PackCharts(atlas.get(), packOptions);
 
+      if (atlas->meshCount != mesh_items.size())
+        throw std::runtime_error("atlas mesh count differs from source mesh count");
+
+      std::vector<glm::u8vec4> colors(atlas->chartCount);
+      for (auto& color : colors)
+        color = glm::u8vec4{ rand() % 64 + 63, rand() % 64 + 63, rand() % 64 + 63, 255 };
+
+      std::vector<Mesh> parts;
+      parts.reserve(mesh_items.size());
+      // Slot zero holds uncharted faces. Reuse both lookup tables across source meshes.
+      std::vector<size_t> layers(size_t(atlas->atlasCount) + 1);
+      std::vector<uint32_t> local;
       for (uint32_t i = 0; i < atlas->meshCount; ++i)
       {
+        const auto& source = mesh_items[i];
         const auto& xmesh = atlas->meshes[i];
+        if (xmesh.indexCount != source.triangles.size() * 3)
+          throw std::runtime_error("atlas triangle count differs from source mesh");
 
-        std::vector<Vertex> vertices(xmesh.vertexCount);
-        for (uint32_t j = 0; j < xmesh.vertexCount; j++)
+        std::fill(layers.begin(), layers.end(), SIZE_MAX);
+        local.assign(xmesh.vertexCount, UINT32_MAX);
+        for (size_t face = 0; face < source.triangles.size(); ++face)
         {
-          const auto& xvertex = xmesh.vertexArray[j];
+          const auto* indices = xmesh.indexArray + 3 * face;
+          if (indices[0] >= xmesh.vertexCount || indices[1] >= xmesh.vertexCount || indices[2] >= xmesh.vertexCount)
+            throw std::out_of_range("atlas index exceeds vertex count");
+          const auto layer = xmesh.vertexArray[indices[0]].atlasIndex;
+          if (xmesh.vertexArray[indices[1]].atlasIndex != layer || xmesh.vertexArray[indices[2]].atlasIndex != layer)
+            throw std::runtime_error("triangle spans multiple atlas layers");
 
-          vertices[j] = mesh_items[i].vertices[xvertex.xref];
-          vertices[j].msk = xvertex.atlasIndex;
-          vertices[j].tc1 = { xvertex.uv[0], xvertex.uv[1] };
-        }
-        std::swap(mesh_items[i].vertices, vertices);
-
-        std::vector<Triangle> triangles(xmesh.indexCount / 3);
-        for (uint32_t j = 0; j < xmesh.indexCount / 3; j++)
-        {
-          const auto idx0 = xmesh.indexArray[j * 3 + 0];
-          const auto idx1 = xmesh.indexArray[j * 3 + 1];
-          const auto idx2 = xmesh.indexArray[j * 3 + 2];
-
-          triangles[j] = mesh_items[i].triangles[j];
-          triangles[j].idx = { idx0, idx1, idx2 };
-        }
-        std::swap(mesh_items[i].triangles, triangles);
-
-        for (uint32_t j = 0; j < xmesh.chartCount; ++j)
-        {
-          const auto color = glm::u8vec4
+          auto& part_index = layers.at(size_t(int64_t(layer) + 1));
+          if (part_index == SIZE_MAX)
           {
-            rand() % 64 + 63,
-            rand() % 64 + 63,
-            rand() % 64 + 63,
-            255
-          };
-
-          const auto& xchart = xmesh.chartArray[j];
-          for (uint32_t k = 0; k < xchart.faceCount; ++k)
-          {
-            const auto xface = xchart.faceArray[k];
-
-            const auto idx_0 = xmesh.indexArray[3 * xface + 0];
-            auto& vtx_0 = mesh_items[i].vertices[idx_0];
-            vtx_0.col = color;
-
-            const auto idx_1 = xmesh.indexArray[3 * xface + 1];
-            auto& vtx_1 = mesh_items[i].vertices[idx_1];
-            vtx_1.col = color;
-
-            const auto idx_2 = xmesh.indexArray[3 * xface + 2];
-            auto& vtx_2 = mesh_items[i].vertices[idx_2];
-            vtx_2.col = color;
+            part_index = parts.size();
+            parts.emplace_back(source.material, uint32_t(layer));
           }
+          auto& part = parts[part_index];
+
+          Triangle triangle;
+          for (int corner = 0; corner < 3; ++corner)
+          {
+            const auto index = indices[corner];
+            if (local[index] == UINT32_MAX)
+            {
+              const auto& xv = xmesh.vertexArray[index];
+              auto vertex = source.vertices.at(xv.xref);
+              vertex.tc1 = { xv.uv[0], xv.uv[1] };
+              if (xv.chartIndex >= 0) vertex.col = colors.at(xv.chartIndex);
+              local[index] = uint32_t(part.vertices.size());
+              part.vertices.push_back(vertex);
+              part.aabb_min = glm::min(part.aabb_min, vertex.pos);
+              part.aabb_max = glm::max(part.aabb_max, vertex.pos);
+            }
+            triangle.idx[corner] = local[index];
+          }
+          part.triangles.push_back(triangle);
         }
       }
+      mesh_items.swap(parts);
+    }
+
+
+    void Mode::BuildGeometry()
+    {
+      std::erase_if(mesh_items, [](const Mesh& mesh) { return mesh.triangles.empty(); });
+      if (mesh_items.empty()) throw std::runtime_error("scene has no triangles");
+
+      CalculateTangents();
+      CalculateAtlas();
+      CalculateMeshlets();
+      CalculateBoxes();
+
+      // StructureBuffer::Resize copies the entire buffer. Allocate once across all parts.
+      scope.inst_buffer.Resize(mesh_items.size());
+      for (size_t i = 0; i < mesh_items.size(); ++i)
+      {
+        const auto& mesh = mesh_items[i];
+        auto& instance = scope.inst_buffer[i];
+        instance.transform = glm::identity<glm::fmat3x4>();
+        instance.index = uint32_t(i);
+        instance.atlas = mesh.atlas;
+        instance.aabb_min = mesh.aabb_min;
+        instance.aabb_max = mesh.aabb_max;
+        instance.aaam_layer = mesh.material.aaam_texture_index;
+        instance.snno_layer = mesh.material.snno_texture_index;
+        instance.eeet_layer = mesh.material.eeet_texture_index;
+        instance.mask_layer = mesh.material.mask_texture_index;
+        instance.fparam_0 = mesh.material.material_param_0;
+        instance.fparam_1 = mesh.material.material_param_1;
+        instance.fparam_2 = mesh.material.material_param_2;
+        instance.fparam_3 = mesh.material.material_param_3;
+      }
+
+      const auto pack = [&](auto& buffer, auto items, auto offset, auto count)
+      {
+        size_t total = 0;
+        for (size_t i = 0; i < mesh_items.size(); ++i)
+        {
+          const auto size = (mesh_items[i].*items).size();
+          if (size > UINT32_MAX - total) throw std::length_error("geometry exceeds 32-bit offsets");
+          scope.inst_buffer[i].*offset = uint32_t(total);
+          scope.inst_buffer[i].*count = uint32_t(size);
+          total += size;
+        }
+        buffer.Resize(total);
+        for (size_t i = 0; i < mesh_items.size(); ++i)
+        {
+          const auto& data = mesh_items[i].*items;
+          buffer.Set({ data.data(), data.size() }, scope.inst_buffer[i].*offset);
+        }
+      };
+      pack(scope.vert_buffer, &Mesh::vertices, &Instance::vert_offset, &Instance::vert_count);
+      pack(scope.trng_buffer, &Mesh::triangles, &Instance::trng_offset, &Instance::trng_count);
+      pack(scope.mlet_buffer, &Mesh::meshlets, &Instance::mlet_offset, &Instance::mlet_count);
+      pack(scope.bbox_buffer, &Mesh::boxes, &Instance::bbox_offset, &Instance::bbox_count);
+      pack(scope.vidx_buffer, &Mesh::v_indices, &Instance::vidx_offset, &Instance::vidx_count);
+      pack(scope.tidx_buffer, &Mesh::t_indices, &Instance::tidx_offset, &Instance::tidx_count);
+      scope.tbox_buffer.Resize(boxes.size());
+      scope.tbox_buffer.Set({ boxes.data(), boxes.size() });
     }
 
 

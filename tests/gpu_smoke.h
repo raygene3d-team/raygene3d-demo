@@ -101,6 +101,17 @@ namespace RayGene3D
         throw std::runtime_error("Duplicate mapping succeeded");
       }
       catch (const std::logic_error&) {}
+      auto& other = device.CreateResource("test_other_mapping",
+        Resource::BufferDesc{ Usage(USAGE_VERTEX_ARRAY), 16, 4 }, Resource::HINT_DYNAMIC_BUFFER);
+      Resource::Mapping assigned(other);
+      const auto address = moved.data();
+      assigned = std::move(moved);
+      if (other.InUse() || moved.data() || assigned.data() != address || !buffer.InUse())
+        throw std::runtime_error("Mapping move assignment failed");
+      if (!device.DestroyResource(other)) throw std::runtime_error("Previous mapping still active");
+      assigned.Reset();
+      assigned.Reset();
+      if (assigned.data() || buffer.InUse()) throw std::runtime_error("Mapping reset failed");
     }
     { auto retry = buffer.Map(); }
     if (!device.DestroyResource(buffer)) throw std::runtime_error("Unmapped buffer still in use");
@@ -134,9 +145,14 @@ namespace RayGene3D
     if (original.DestroyView(view)) throw std::runtime_error("Released another resource's view");
     const Pass::RTAttachment attachment{ view, std::nullopt };
     auto& pass = device.CreatePass("test_pass", Pass::TYPE_GRAPHIC, 16, 16, 1, { &attachment, 1 }, {});
+    auto& second = device.CreatePass("test_second_pass", Pass::TYPE_GRAPHIC, 16, 16, 1, { &attachment, 1 }, {});
+    if (view.GetBindingCount() != 2) throw std::runtime_error("Shared attachment count incorrect");
+    device.DestroyPass(second);
+    if (view.GetBindingCount() != 1) throw std::runtime_error("Shared attachment released incorrectly");
     if (device.DestroyResource(target) || target.DestroyView(view))
       throw std::runtime_error("Released a bound attachment");
     device.DestroyPass(pass);
+    if (view.GetBindingCount() != 0) throw std::runtime_error("Attachment count did not return to zero");
     if (!target.DestroyView(view) || !device.DestroyResource(target))
       throw std::runtime_error("Attachment still bound after pass release");
 

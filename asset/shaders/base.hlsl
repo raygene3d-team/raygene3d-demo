@@ -66,7 +66,7 @@ struct Instance
   float3 aabb_min;
   uint index;
   float3 aabb_max;
-  uint flags;
+  uint atlas;
 
   float3 bs_center;
   float bs_raduis;

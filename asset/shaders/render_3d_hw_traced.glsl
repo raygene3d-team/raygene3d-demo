@@ -84,7 +84,7 @@ struct Instance
     vec3 aabb_min;
     uint index;
     vec3 aabb_max;
-    uint flags;
+    uint atlas;
 
     vec3 bs_center;
     float bs_raduis;

@@ -37,26 +37,7 @@ namespace RayGene3D
     {
     public:
       Core& core;
-      const std::unique_ptr<Util>& util;
 
-    public:
-      std::shared_ptr<Property> prop_scene;
-      std::shared_ptr<Property> prop_camera;
-      std::shared_ptr<Property> prop_lighting;
-      std::shared_ptr<Property> prop_environment;
-      std::shared_ptr<Property> prop_illumination;
-
-      std::shared_ptr<Property> prop_inst;
-      std::shared_ptr<Property> prop_trng;
-      std::shared_ptr<Property> prop_vert;
-
-      std::shared_ptr<Property> prop_counter;
-
-    //  std::shared_ptr<Property> prop_theta;
-    //  std::shared_ptr<Property> prop_phi;
-    //  std::shared_ptr<Property> prop_intensity;
-
-    public:
       std::shared_ptr<Property> prop_atlas_size_x;
       std::shared_ptr<Property> prop_atlas_size_y;
       std::shared_ptr<Property> prop_atlas_layers;
@@ -85,9 +66,14 @@ namespace RayGene3D
       Resource* lightmaps_final{};
 
     protected:
-      void CreateScreenData();
+      std::vector<Pass*> input_passes;
 
-      void CreateLightmapsInput();
+      void CreateScreenData();
+      Pass& CreateInputPass(uint32_t layer);
+      Config& CreateInputConfig(Pass& pass, uint32_t layer);
+      void CreateInputBatch(Config& config, uint32_t layer, const std::vector<Batch::Entity>& entities);
+
+      void CreateLightmapsInput(std::span<const Instance> instances);
       void CreateLightmapsAccum();
       void CreateLightmapsFinal();
 
@@ -99,6 +85,8 @@ namespace RayGene3D
       void DestroyLightmapsFinal();
 
     public:
+      void SetInputEnabled(bool enabled);
+
       Scope(Core& core, const std::unique_ptr<Util>& util);
       ~Scope();
     };

@@ -29,7 +29,6 @@ THE SOFTWARE.
 
 #pragma once
 #include "lightmap/mode/sw_traced_atlas.h"
-#include "lightmap/mode/hw_traced_atlas.h"
 
 namespace RayGene3D
 {
@@ -40,7 +39,6 @@ namespace RayGene3D
 
   protected:
     std::unique_ptr<Lightmap::Mode> sw_traced_lightmap;
-    std::unique_ptr<Lightmap::Mode> hw_traced_lightmap;
 
   public:
     enum BakingMode

@@ -69,7 +69,7 @@ VK_BINDING(5) cbuffer constant3 : register(b3)
   float3 bb_min     : packoffset(c7.x);
   uint index        : packoffset(c7.w);
   float3 bb_max     : packoffset(c8.x);
-  uint flags        : packoffset(c8.w);
+  uint atlas        : packoffset(c8.w);
   
   float3 bs_center  : packoffset(c9.x);
   float bs_raduis   : packoffset(c9.w);
@@ -311,7 +311,7 @@ PSOutput ps_main(PSInput input)
   const float mip = PerceptualRoughnessToMipmapLevel(perceptual_roughness, 6);
   const float3 gi_specular = reflection_map.SampleLevel(sampler1, r, mip).xyz;
     
-  const float3 gi_diffuse = float3(0.0, 0.0, 0.0); // * lightmap_items.Sample(sampler1, float3(input.tc1, input.mask)).xyz;
+  const float3 gi_diffuse = float3(0.0, 0.0, 0.0);
     
 
 
