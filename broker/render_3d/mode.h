@@ -43,16 +43,16 @@ namespace RayGene3D
       bool use_mesh_pipe{ false };
 
     protected:
-      SPtrPass geometry_pass;
-      SPtrConfig geometry_config;
-      SPtrBatch geometry_batch;
+      Pass* geometry_pass{};
+      Config* geometry_config{};
+      Batch* geometry_batch{};
 
-      SPtrConfig skybox_config;
-      SPtrBatch skybox_batch;
+      Config* skybox_config{};
+      Batch* skybox_batch{};
 
-      SPtrPass present_pass;
-      SPtrConfig present_config;
-      SPtrBatch present_batch;
+      Pass* present_pass{};
+      Config* present_config{};
+      Batch* present_batch{};
 
     protected:
       void CreateGeometryPass();

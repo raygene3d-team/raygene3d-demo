@@ -30,7 +30,8 @@ THE SOFTWARE.
 
 namespace RayGene3D
 {
-  void PhotonmapBroker::Initialize()
+  PhotonmapBroker::PhotonmapBroker(Wrap& wrap)
+    : Broker("photonmap_broker", wrap)
   {
     const auto tree = wrap.GetUtil()->GetStorage()->GetTree();
 
@@ -43,20 +44,6 @@ namespace RayGene3D
   }
 
   void PhotonmapBroker::Use()
-  {
-  }
-
-  void PhotonmapBroker::Discard()
-  {
-    prop_vertices.reset();
-    prop_triangles.reset();
-    prop_instances.reset();
-
-    prop_scene.reset();
-  }
-
-  PhotonmapBroker::PhotonmapBroker(Wrap& wrap)
-    : Broker("photonmap_broker", wrap)
   {
   }
 

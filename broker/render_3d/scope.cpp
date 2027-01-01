@@ -26,7 +26,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ================================================================================*/
 
-
 #include "scope.h"
 
 namespace RayGene3D
@@ -35,7 +34,7 @@ namespace RayGene3D
   {
     void Scope::CreateShadowMap()
     {
-      shadow_map = core->GetDevice()->CreateResource("render_3d_shadow_map",
+      shadow_map = &core.GetDevice().CreateResource("render_3d_shadow_map",
         Resource::Tex2DDesc
         {
           Usage(USAGE_DEPTH_STENCIL | USAGE_SHADER_RESOURCE),
@@ -50,7 +49,7 @@ namespace RayGene3D
 
     void Scope::CreateColorTarget()
     {
-      color_target = core->GetDevice()->CreateResource("render_3d_color_target",
+      color_target = &core.GetDevice().CreateResource("render_3d_color_target",
         Resource::Tex2DDesc
         {
           Usage(USAGE_RENDER_TARGET | USAGE_SHADER_RESOURCE | USAGE_UNORDERED_ACCESS),
@@ -65,7 +64,7 @@ namespace RayGene3D
 
     void Scope::CreateDepthTarget()
     {
-      depth_target = core->GetDevice()->CreateResource("render_3d_depth_target",
+      depth_target = &core.GetDevice().CreateResource("render_3d_depth_target",
         Resource::Tex2DDesc
         {
           Usage(USAGE_DEPTH_STENCIL | USAGE_SHADER_RESOURCE),
@@ -80,7 +79,7 @@ namespace RayGene3D
 
     void Scope::CreateGBufferTarget0()
     {
-      gbuffer_0_target = core->GetDevice()->CreateResource("render_3d_gbuffer_0_target",
+      gbuffer_0_target = &core.GetDevice().CreateResource("render_3d_gbuffer_0_target",
         Resource::Tex2DDesc
         {
           Usage(USAGE_RENDER_TARGET | USAGE_SHADER_RESOURCE),
@@ -95,7 +94,7 @@ namespace RayGene3D
 
     void Scope::CreateGBufferTarget1()
     {
-      gbuffer_1_target = core->GetDevice()->CreateResource("render_3d_gbuffer_1_target",
+      gbuffer_1_target = &core.GetDevice().CreateResource("render_3d_gbuffer_1_target",
         Resource::Tex2DDesc
         {
           Usage(USAGE_RENDER_TARGET | USAGE_SHADER_RESOURCE),
@@ -110,7 +109,7 @@ namespace RayGene3D
 
     void Scope::CreateScreenData()
     {
-      screen_data = core->GetDevice()->CreateResource("render_3d_screen_data",
+      screen_data = &core.GetDevice().CreateResource("render_3d_screen_data",
         Resource::BufferDesc
         {
           Usage(USAGE_CONSTANT_DATA),
@@ -123,7 +122,7 @@ namespace RayGene3D
 
     void Scope::CreateCameraData()
     {
-      camera_data = core->GetDevice()->CreateResource("render_3d_camera_data",
+      camera_data = &core.GetDevice().CreateResource("render_3d_camera_data",
         Resource::BufferDesc
         {
           Usage(USAGE_CONSTANT_DATA),
@@ -136,7 +135,7 @@ namespace RayGene3D
 
     void Scope::CreateShadowData()
     {
-      shadow_data = core->GetDevice()->CreateResource("render_3d_shadow_data",
+      shadow_data = &core.GetDevice().CreateResource("render_3d_shadow_data",
         Resource::BufferDesc
         {
           Usage(USAGE_CONSTANT_DATA),
@@ -145,91 +144,6 @@ namespace RayGene3D
         },
         Resource::Hint(Resource::HINT_DYNAMIC_BUFFER)
         );
-    }
-
-    void Scope::CreateSceneBufferVert()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("scene_buffer_vert", scene_buffer_vert));
-    }
-
-    void Scope::CreateSceneBufferTrng()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("scene_buffer_trng", scene_buffer_trng));
-    }
-
-    void Scope::CreateSceneBufferInst()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("scene_buffer_inst", scene_buffer_inst));
-    }
-
-    void Scope::CreateTraceBufferInst()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("trace_buffer_inst", trace_buffer_inst));
-    }
-
-    void Scope::CreateTraceBufferTBox()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("trace_buffer_tbox", trace_buffer_tbox));
-    }
-
-    void Scope::CreateTraceBufferBBox()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("trace_buffer_bbox", trace_buffer_bbox));
-    }
-
-    void Scope::CreateTraceBufferVIdx()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("trace_buffer_vidx", trace_buffer_vidx));
-    }
-
-    void Scope::CreateTraceBufferTIdx()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("trace_buffer_tidx", trace_buffer_tidx));
-    }
-
-    void Scope::CreateTraceBufferVert()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("trace_buffer_vert", trace_buffer_vert));
-    }
-
-    void Scope::CreateTraceBufferTrng()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("trace_buffer_trng", trace_buffer_trng));
-    }
-
-    void Scope::CreateTraceBufferMlet()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("trace_buffer_mlet", trace_buffer_mlet));
-    }
-
-    void Scope::CreateSceneArrayAAAM()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("scene_array_aaam", scene_array_aaam));
-    }
-
-    void Scope::CreateSceneArraySNNO()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("scene_array_snno", scene_array_snno));
-    }
-
-    void Scope::CreateSceneArrayEEET()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("scene_array_eeet", scene_array_eeet));
-    }
-
-    void Scope::CreateLightmapsInput()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("lightmaps_input", lightmaps_input));
-    }
-
-    void Scope::CreateLightmapsAccum()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("lightmaps_accum", lightmaps_accum));
-    }
-
-    void Scope::CreateLightmapsFinal()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("lightmaps_final", lightmaps_final));
     }
 
     void Scope::CreateScreenQuadVertices()
@@ -241,7 +155,7 @@ namespace RayGene3D
         glm::f32vec2( 1.0f,-1.0f),
       };
 
-      screen_quad_vertices = core->GetDevice()->CreateResource("render_3d_screen_quad_vertices",
+      screen_quad_vertices = &core.GetDevice().CreateResource("render_3d_screen_quad_vertices",
         Resource::BufferDesc
         {
           Usage(USAGE_VERTEX_ARRAY),
@@ -260,7 +174,7 @@ namespace RayGene3D
         glm::u32vec3(3u, 2u, 1u),
       };
 
-      screen_quad_triangles = core->GetDevice()->CreateResource("render_3d_screen_quad_triangles",
+      screen_quad_triangles = &core.GetDevice().CreateResource("render_3d_screen_quad_triangles",
         Resource::BufferDesc
         {
           Usage(USAGE_INDEX_ARRAY),
@@ -272,22 +186,12 @@ namespace RayGene3D
       );
     }
 
-    void Scope::CreateSkyboxCubemap()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("environment_skybox_cubemap", skybox_cubemap));
-    }
-
-    void Scope::CreateReflectionMap()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("environment_reflection_map", reflection_map));
-    }
-
     void Scope::CreateGraphicArguments()
     {
       const auto items = prop_inst->GetObjectItem("binary")->GetRawItems<Instance>();
       const auto count = items.size();
 
-      graphic_arguments = core->GetDevice()->CreateResource("render_3d_graphic_arguments",
+      graphic_arguments = &core.GetDevice().CreateResource("render_3d_graphic_arguments",
         Resource::BufferDesc
         {
           Usage(USAGE_ARGUMENT_LIST),
@@ -300,7 +204,7 @@ namespace RayGene3D
 
     void Scope::CreateComputeArguments()
     {
-      compute_arguments = core->GetDevice()->CreateResource("render_3d_compute_arguments",
+      compute_arguments = &core.GetDevice().CreateResource("render_3d_compute_arguments",
         Resource::BufferDesc
         {
           Usage(USAGE_ARGUMENT_LIST),
@@ -313,210 +217,78 @@ namespace RayGene3D
 
     void Scope::DestroyColorTarget()
     {
-      core->GetDevice()->DestroyResource(color_target);
-      color_target.reset();
+      if (color_target) core.GetDevice().DestroyResource(*color_target);
+      color_target = nullptr;
     }
 
     void Scope::DestroyDepthTarget()
     {
-      core->GetDevice()->DestroyResource(depth_target);
-      depth_target.reset();
+      if (depth_target) core.GetDevice().DestroyResource(*depth_target);
+      depth_target = nullptr;
     }
 
     void Scope::DestroyShadowMap()
     {
-      core->GetDevice()->DestroyResource(shadow_map);
-      shadow_map.reset();
+      if (shadow_map) core.GetDevice().DestroyResource(*shadow_map);
+      shadow_map = nullptr;
     }
 
     void Scope::DestroyGBufferTarget0()
     {
-      core->GetDevice()->DestroyResource(gbuffer_0_target);
-      gbuffer_0_target.reset();
+      if (gbuffer_0_target) core.GetDevice().DestroyResource(*gbuffer_0_target);
+      gbuffer_0_target = nullptr;
     }
 
     void Scope::DestroyGBufferTarget1()
     {
-      core->GetDevice()->DestroyResource(gbuffer_1_target);
-      gbuffer_1_target.reset();
+      if (gbuffer_1_target) core.GetDevice().DestroyResource(*gbuffer_1_target);
+      gbuffer_1_target = nullptr;
     }
 
     void Scope::DestroyScreenData()
     {
-      core->GetDevice()->DestroyResource(screen_data);
-      screen_data.reset();
+      if (screen_data) core.GetDevice().DestroyResource(*screen_data);
+      screen_data = nullptr;
     }
 
     void Scope::DestroyCameraData()
     {
-      core->GetDevice()->DestroyResource(camera_data);
-      camera_data.reset();
+      if (camera_data) core.GetDevice().DestroyResource(*camera_data);
+      camera_data = nullptr;
     }
 
     void Scope::DestroyShadowData()
     {
-      core->GetDevice()->DestroyResource(shadow_data);
-      shadow_data.reset();
-    }
-
-    void Scope::DestroySceneBufferVert()
-    {
-      core->GetDevice()->DestroyResource(scene_buffer_vert);
-      scene_buffer_vert.reset();
-    }
-
-    void Scope::DestroySceneBufferTrng()
-    {
-      core->GetDevice()->DestroyResource(scene_buffer_trng);
-      scene_buffer_trng.reset();
-    }
-
-    void Scope::DestroySceneBufferInst()
-    {
-      core->GetDevice()->DestroyResource(scene_buffer_inst);
-      scene_buffer_inst.reset();
-    }
-
-    void Scope::DestroyTraceBufferInst()
-    {
-      core->GetDevice()->DestroyResource(trace_buffer_inst);
-      trace_buffer_inst.reset();
-    }
-
-    void Scope::DestroyTraceBufferTBox()
-    {
-      core->GetDevice()->DestroyResource(trace_buffer_tbox);
-      trace_buffer_tbox.reset();
-    }
-
-    void Scope::DestroyTraceBufferBBox()
-    {
-      core->GetDevice()->DestroyResource(trace_buffer_bbox);
-      trace_buffer_bbox.reset();
-    }
-
-    void Scope::DestroyTraceBufferVIdx()
-    {
-      core->GetDevice()->DestroyResource(trace_buffer_vidx);
-      trace_buffer_vidx.reset();
-    }
-
-    void Scope::DestroyTraceBufferTIdx()
-    {
-      core->GetDevice()->DestroyResource(trace_buffer_tidx);
-      trace_buffer_tidx.reset();
-    }
-
-    void Scope::DestroyTraceBufferVert()
-    {
-      core->GetDevice()->DestroyResource(trace_buffer_vert);
-      trace_buffer_vert.reset();
-    }
-
-    void Scope::DestroyTraceBufferTrng()
-    {
-      core->GetDevice()->DestroyResource(trace_buffer_trng);
-      trace_buffer_trng.reset();
-    }
-
-    void Scope::DestroyTraceBufferMlet()
-    {
-      core->GetDevice()->DestroyResource(trace_buffer_mlet);
-      trace_buffer_mlet.reset();
-    }
-
-    void Scope::DestroySceneArrayAAAM()
-    {
-      core->GetDevice()->DestroyResource(scene_array_aaam);
-      scene_array_aaam.reset();
-    }
-
-    void Scope::DestroySceneArraySNNO()
-    {
-      core->GetDevice()->DestroyResource(scene_array_snno);
-      scene_array_snno.reset();
-    }
-
-    void Scope::DestroySceneArrayEEET()
-    {
-      core->GetDevice()->DestroyResource(scene_array_eeet);
-      scene_array_eeet.reset();
+      if (shadow_data) core.GetDevice().DestroyResource(*shadow_data);
+      shadow_data = nullptr;
     }
 
     void Scope::DestroyScreenQuadVertices()
     {
-      core->GetDevice()->DestroyResource(screen_quad_vertices);
-      screen_quad_vertices.reset();
+      if (screen_quad_vertices) core.GetDevice().DestroyResource(*screen_quad_vertices);
+      screen_quad_vertices = nullptr;
     }
 
     void Scope::DestroyScreenQuadTriangles()
     {
-      core->GetDevice()->DestroyResource(screen_quad_triangles);
-      screen_quad_triangles.reset();
-    }
-
-    void Scope::DestroySkyboxCubemap()
-    {
-      core->GetDevice()->DestroyResource(skybox_cubemap);
-      skybox_cubemap.reset();
-    }
-
-    void Scope::DestroyReflectionMap()
-    {
-      core->GetDevice()->DestroyResource(reflection_map);
-      reflection_map.reset();
+      if (screen_quad_triangles) core.GetDevice().DestroyResource(*screen_quad_triangles);
+      screen_quad_triangles = nullptr;
     }
 
     void Scope::DestroyGraphicArguments()
     {
-      core->GetDevice()->DestroyResource(graphic_arguments);
-      graphic_arguments.reset();
+      if (graphic_arguments) core.GetDevice().DestroyResource(*graphic_arguments);
+      graphic_arguments = nullptr;
     }
 
     void Scope::DestroyComputeArguments()
     {
-      core->GetDevice()->DestroyResource(compute_arguments);
-      compute_arguments.reset();
-    }
-
-    void Scope::DestroyLightmapsInput()
-    {
-      core->GetDevice()->DestroyResource(lightmaps_input);
-      lightmaps_input.reset();
-    }
-
-    void Scope::DestroyLightmapsAccum()
-    {
-      core->GetDevice()->DestroyResource(lightmaps_accum);
-      lightmaps_accum.reset();
-    }
-
-    void Scope::DestroyLightmapsFinal()
-    {
-      core->GetDevice()->DestroyResource(lightmaps_final);
-      lightmaps_final.reset();
-    }
-
-    void Scope::BindBackbuffer()
-    {
-      const auto find_view_fn = [this](const std::shared_ptr<View>& view)
-      {
-        if (view->GetName().compare("backbuffer_ua_view") == 0)
-        {
-          this->backbuffer_uav = view;
-        }
-
-        if (view->GetName().compare("backbuffer_rt_view") == 0)
-        {
-          this->backbuffer_rtv = view;
-        }
-      };
-      core->VisitView(find_view_fn);
+      if (compute_arguments) core.GetDevice().DestroyResource(*compute_arguments);
+      compute_arguments = nullptr;
     }
 
     void Scope::Resize()
     {
-      BindBackbuffer();
       DestroyColorTarget();
       DestroyDepthTarget();
       DestroyGBufferTarget0();
@@ -527,12 +299,29 @@ namespace RayGene3D
       CreateGBufferTarget1();
     }
 
-    Scope::Scope(const std::unique_ptr<Core>& core, const std::unique_ptr<Util>& util)
+    Scope::Scope(Core& core, const std::unique_ptr<Util>& util)
       : core(core)
       , util(util)
+      , scene_buffer_vert(core.GetDevice().ObtainResource("scene_buffer_vert"))
+      , scene_buffer_trng(core.GetDevice().ObtainResource("scene_buffer_trng"))
+      , scene_buffer_inst(core.GetDevice().ObtainResource("scene_buffer_inst"))
+      , scene_array_aaam(core.GetDevice().ObtainResource("scene_array_aaam"))
+      , scene_array_snno(core.GetDevice().ObtainResource("scene_array_snno"))
+      , scene_array_eeet(core.GetDevice().ObtainResource("scene_array_eeet"))
+      , trace_buffer_inst(core.GetDevice().ObtainResource("trace_buffer_inst"))
+      , trace_buffer_tbox(core.GetDevice().ObtainResource("trace_buffer_tbox"))
+      , trace_buffer_bbox(core.GetDevice().ObtainResource("trace_buffer_bbox"))
+      , trace_buffer_vidx(core.GetDevice().ObtainResource("trace_buffer_vidx"))
+      , trace_buffer_tidx(core.GetDevice().ObtainResource("trace_buffer_tidx"))
+      , trace_buffer_vert(core.GetDevice().ObtainResource("trace_buffer_vert"))
+      , trace_buffer_trng(core.GetDevice().ObtainResource("trace_buffer_trng"))
+      , trace_buffer_mlet(core.GetDevice().ObtainResource("trace_buffer_mlet"))
+      , lightmaps_input(core.GetDevice().ObtainResource("lightmaps_input"))
+      , lightmaps_accum(core.GetDevice().ObtainResource("lightmaps_accum"))
+      , lightmaps_final(core.GetDevice().ObtainResource("lightmaps_final"))
+      , skybox_cubemap(core.GetDevice().ObtainResource("environment_skybox_cubemap"))
+      , reflection_map(core.GetDevice().ObtainResource("environment_reflection_map"))
     {
-      BindBackbuffer();
-
 
       prop_scene = util->GetStorage()->GetTree()->GetObjectItem("scene");
       {
@@ -540,7 +329,6 @@ namespace RayGene3D
         prop_trng = prop_scene->GetObjectItem("buffer_trng");
         prop_vert = prop_scene->GetObjectItem("buffer_vert");
       }
-
 
       prop_camera = util->GetStorage()->GetTree()->GetObjectItem("camera");
       {
@@ -567,6 +355,7 @@ namespace RayGene3D
         prop_intensity = prop_lighting->GetObjectItem("intensity");
       }
 
+      Device::RegistrationGuard registrations(core.GetDevice());
       CreateColorTarget();
       CreateDepthTarget();
       CreateShadowMap();
@@ -578,34 +367,8 @@ namespace RayGene3D
       CreateCameraData();
       CreateShadowData();
 
-      CreateSceneBufferVert();
-      CreateSceneBufferTrng();
-      CreateSceneBufferInst();
-
-      CreateTraceBufferInst();
-      CreateTraceBufferTBox();
-      CreateTraceBufferBBox();
-
-      CreateTraceBufferVIdx();
-      CreateTraceBufferTIdx();
-
-      CreateTraceBufferVert();
-      CreateTraceBufferTrng();
-      CreateTraceBufferMlet();
-
-      CreateSceneArrayAAAM();
-      CreateSceneArraySNNO();
-      CreateSceneArrayEEET();
-
       CreateScreenQuadVertices();
       CreateScreenQuadTriangles();
-
-      CreateSkyboxCubemap();
-      CreateReflectionMap();
-
-      CreateLightmapsInput();
-      CreateLightmapsAccum();
-      CreateLightmapsFinal();
 
       CreateGraphicArguments();
       CreateComputeArguments();
@@ -619,32 +382,7 @@ namespace RayGene3D
       DestroyScreenQuadVertices();
       DestroyScreenQuadTriangles();
 
-      DestroyReflectionMap();
-      DestroySkyboxCubemap();
-
-      DestroyLightmapsInput();
-      DestroyLightmapsAccum();
-      DestroyLightmapsFinal();
-
-      DestroySceneArrayAAAM();
-      DestroySceneArraySNNO();
-      DestroySceneArrayEEET();
-
-      DestroyTraceBufferVert();
-      DestroyTraceBufferTrng();
-      DestroyTraceBufferMlet();
-
-      DestroyTraceBufferInst();
-      DestroyTraceBufferTBox();
-      DestroyTraceBufferBBox();
-
-      DestroyTraceBufferVIdx();
-      DestroyTraceBufferTIdx();
-
-      DestroySceneBufferVert();    
-      DestroySceneBufferTrng();
-      DestroySceneBufferInst();
-
+      // Scene, environment and lightmap resources are borrowed across brokers.
       DestroyScreenData();
       DestroyCameraData();
       DestroyShadowData();

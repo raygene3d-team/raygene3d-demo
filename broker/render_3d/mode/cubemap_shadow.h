@@ -37,13 +37,13 @@ namespace RayGene3D
     class CubemapShadow : public Mode
     {
     protected:
-      SPtrPass shadowmap_pass;
-      SPtrConfig shadowmap_config;
-      SPtrBatch shadowmap_batch;
+      Pass* shadowmap_pass{};
+      Config* shadowmap_config{};
+      Batch* shadowmap_batch{};
 
-      SPtrPass shadowed_pass;
-      SPtrConfig shadowed_config;
-      SPtrBatch shadowed_batch;
+      Pass* shadowed_pass{};
+      Config* shadowed_config{};
+      Batch* shadowed_batch{};
 
     protected:
       void CreateShadowmapPass();

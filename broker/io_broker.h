@@ -53,9 +53,7 @@ namespace RayGene3D
     DataOperation operation{ NO_OPERATTION };
 
   public:
-    void Initialize() override;
     void Use() override;
-    void Discard() override;
 
   public:
     void SetDataOperation(DataOperation operation) { this->operation = operation; }

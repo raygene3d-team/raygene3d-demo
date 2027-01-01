@@ -59,9 +59,7 @@ namespace RayGene3D
     BakingMode GetBakingMode() const { return mode; }
 
   public:
-    void Initialize() override;
     void Use() override;
-    void Discard() override;
 
   public:
     LightmapBroker(Wrap& wrap);

@@ -39,14 +39,14 @@ namespace RayGene3D
       const auto size_y = scope.prop_extent_y->GetUint();
       const auto layers = 1u;
 
-      const auto& unshadowed_color_target = scope.color_target->CreateView("render_3d_unshadowed_color_target",
+      auto& unshadowed_color_target = scope.color_target->CreateView("render_3d_unshadowed_color_target",
         Usage(USAGE_RENDER_TARGET)
       );
       const Pass::RTAttachment rt_attachments[] = {
         unshadowed_color_target, std::nullopt,
       };
 
-      unshadowed_pass = scope.core->GetDevice()->CreatePass("render_3d_unshadowed_pass",
+      unshadowed_pass = &scope.core.GetDevice().CreatePass("render_3d_unshadowed_pass",
         Pass::TYPE_GRAPHIC,
         size_x,
         size_y,
@@ -102,7 +102,7 @@ namespace RayGene3D
         }
       };
 
-      unshadowed_config = unshadowed_pass->CreateConfig("render_3d_unshadowed_config",
+      unshadowed_config = &unshadowed_pass->CreateConfig("render_3d_unshadowed_config",
         "./asset/shaders/", "render_3d_unshadowed.hlsl",
         Config::Compilation(Config::COMPILATION_VERT | Config::COMPILATION_FRAG),
         { defines.data(), defines.size() },
@@ -117,48 +117,48 @@ namespace RayGene3D
 
     void NoShadow::CreateUnshadowedBatch()
     {
-      const auto& unshadowed_screen_quad_vertices = scope.screen_quad_vertices->CreateView("render_3d_unshadowed_screen_quad_vertices",
+      auto& unshadowed_screen_quad_vertices = scope.screen_quad_vertices->CreateView("render_3d_unshadowed_screen_quad_vertices",
         Usage(USAGE_VERTEX_ARRAY)
       );
-      const auto& unshadowed_screen_quad_triangles = scope.screen_quad_triangles->CreateView("render_3d_unshadowed_screen_quad_triangles",
+      auto& unshadowed_screen_quad_triangles = scope.screen_quad_triangles->CreateView("render_3d_unshadowed_screen_quad_triangles",
         Usage(USAGE_INDEX_ARRAY)
       );
       const Batch::Entity entities[] = {
         {{unshadowed_screen_quad_vertices}, {unshadowed_screen_quad_triangles}, nullptr, { 0u, 1u }, { 0u, 4u }, { 0u, 6u } }
       };
 
-      const auto& unshadowed_screen_data = scope.screen_data->CreateView("render_3d_unshadowed_screen_data",
+      auto& unshadowed_screen_data = scope.screen_data->CreateView("render_3d_unshadowed_screen_data",
         Usage(USAGE_CONSTANT_DATA)
       );
-      const auto& unshadowed_camera_data = scope.camera_data->CreateView("render_3d_unshadowed_camera_data",
+      auto& unshadowed_camera_data = scope.camera_data->CreateView("render_3d_unshadowed_camera_data",
         Usage(USAGE_CONSTANT_DATA)
       );
-      const auto& unshadowed_shadow_data = scope.shadow_data->CreateView("render_3d_unshadowed_shadow_data",
+      auto& unshadowed_shadow_data = scope.shadow_data->CreateView("render_3d_unshadowed_shadow_data",
         Usage(USAGE_CONSTANT_DATA),
         { 0, sizeof(Frustum) }
       );
-      const std::shared_ptr<View> ub_views[] = {
+      const ViewBinding ub_views[] = {
         unshadowed_screen_data,
         unshadowed_camera_data,
         unshadowed_shadow_data
       };
 
-      const auto& unshadowed_gbuffer_0_texture = scope.gbuffer_0_target->CreateView("render_3d_unshadowed_gbuffer_0_target",
+      auto& unshadowed_gbuffer_0_texture = scope.gbuffer_0_target->CreateView("render_3d_unshadowed_gbuffer_0_target",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const auto& unshadowed_gbuffer_1_texture = scope.gbuffer_1_target->CreateView("render_3d_unshadowed_gbuffer_1_target",
+      auto& unshadowed_gbuffer_1_texture = scope.gbuffer_1_target->CreateView("render_3d_unshadowed_gbuffer_1_target",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const auto& unshadowed_depth_texture = scope.depth_target->CreateView("render_3d_unshadowed_depth_target",
+      auto& unshadowed_depth_texture = scope.depth_target->CreateView("render_3d_unshadowed_depth_target",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const std::shared_ptr<View> ri_views[] = {
+      const ViewBinding ri_views[] = {
         unshadowed_gbuffer_0_texture,
         unshadowed_gbuffer_1_texture,
         unshadowed_depth_texture,
       };
 
-      unshadowed_batch = unshadowed_config->CreateBatch("render_3d_unshadowed_batch",
+      unshadowed_batch = &unshadowed_config->CreateBatch("render_3d_unshadowed_batch",
         { entities, std::size(entities) },
         {},
         { ub_views, std::size(ub_views) },
@@ -169,20 +169,20 @@ namespace RayGene3D
 
     void NoShadow::DestroyUnshadowedBatch()
     {
-      unshadowed_config->DestroyBatch(unshadowed_batch);
-      unshadowed_batch.reset();
+      if (unshadowed_batch) unshadowed_config->DestroyBatch(*unshadowed_batch);
+      unshadowed_batch = nullptr;
     }
 
     void NoShadow::DestroyUnshadowedConfig()
     {
-      unshadowed_pass->DestroyConfig(unshadowed_config);
-      unshadowed_config.reset();
+      if (unshadowed_config) unshadowed_pass->DestroyConfig(*unshadowed_config);
+      unshadowed_config = nullptr;
     }
 
     void NoShadow::DestroyUnshadowedPass()
     {
-      scope.core->GetDevice()->DestroyPass(unshadowed_pass);
-      unshadowed_pass.reset();
+      if (unshadowed_pass) scope.core.GetDevice().DestroyPass(*unshadowed_pass);
+      unshadowed_pass = nullptr;
     }
 
     NoShadow::NoShadow(Scope& scope, bool use_mesh_pipe)

@@ -37,9 +37,9 @@ namespace RayGene3D
     class SWTracedShadow : public Mode
     {
     protected:
-      SPtrPass sw_traced_pass;
-      SPtrConfig sw_traced_config;
-      SPtrBatch sw_traced_batch;
+      Pass* sw_traced_pass{};
+      Config* sw_traced_config{};
+      Batch* sw_traced_batch{};
 
     protected:
       void CreateSWTracedPass();

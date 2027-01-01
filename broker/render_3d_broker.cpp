@@ -38,7 +38,7 @@ namespace RayGene3D
 {
   void Render3DBroker::SetShadowType(ShadowType requested)
   {
-    if (requested == HW_TRACED_SHADOW && !scope.core->GetDevice()->GetRayTracingSupported())
+    if (requested == HW_TRACED_SHADOW && !scope.core.GetDevice().GetRayTracingSupported())
     {
       BLAST_WARN("Hardware tracing unavailable, using software-traced shadows");
       requested = SW_TRACED_SHADOW;
@@ -48,7 +48,7 @@ namespace RayGene3D
 
   void Render3DBroker::SetPipelineType(PipelineType requested)
   {
-    if (requested == MESH_PIPELINE && !scope.core->GetDevice()->GetMeshShaderSupported())
+    if (requested == MESH_PIPELINE && !scope.core.GetDevice().GetMeshShaderSupported())
     {
       BLAST_WARN("Mesh shaders unavailable, using IA");
       requested = IA_PIPELINE;
@@ -63,7 +63,7 @@ namespace RayGene3D
     case NO_SHADOW: shadow = CUBEMAP_SHADOW; break;
     case CUBEMAP_SHADOW: shadow = SW_TRACED_SHADOW; break;
     case SW_TRACED_SHADOW:
-      shadow = scope.core->GetDevice()->GetRayTracingSupported() ? HW_TRACED_SHADOW : NO_SHADOW;
+      shadow = scope.core.GetDevice().GetRayTracingSupported() ? HW_TRACED_SHADOW : NO_SHADOW;
       break;
     case HW_TRACED_SHADOW: shadow = NO_SHADOW; break;
     }
@@ -86,6 +86,7 @@ namespace RayGene3D
 
   void Render3DBroker::Update()
   {
+    Device::RegistrationGuard registrations(scope.core.GetDevice());
     switch (shadow)
     {
     case NO_SHADOW:
@@ -102,14 +103,11 @@ namespace RayGene3D
   }
 
 
-  void Render3DBroker::Initialize()
-  {
-  }
-
   void Render3DBroker::Use()
   {
     {
-      auto graphic_arg = reinterpret_cast<Batch::Graphic*>(scope.graphic_arguments->Map());
+      auto mapping = scope.graphic_arguments->Map();
+      auto* graphic_arg = mapping.data<Batch::Graphic>();
 
       const auto instance_data = scope.prop_inst->GetObjectItem("binary")->GetRawItems<Instance>();
       const auto instance_count = instance_data.size();
@@ -121,21 +119,19 @@ namespace RayGene3D
         graphic_arg[i].vtx_offset = instance_data[i].vert_offset * 1u;
         graphic_arg[i].ins_offset = 0u;
       }
-
-      scope.graphic_arguments->Unmap();
     }
 
     {
       const auto extent_x = scope.prop_extent_x->GetUint();
       const auto extent_y = scope.prop_extent_y->GetUint();
 
-      auto compute_arg = reinterpret_cast<Batch::Compute*>(scope.compute_arguments->Map());
+      auto mapping = scope.compute_arguments->Map();
+      auto* compute_arg = mapping.data<Batch::Compute>();
       {
         compute_arg[0].grid_x = (extent_x + 7u) / 8u;
         compute_arg[0].grid_y = (extent_y + 7u) / 8u;
         compute_arg[0].grid_z = 1u;
       }
-      scope.compute_arguments->Unmap();
     }
 
     {
@@ -151,8 +147,7 @@ namespace RayGene3D
       screen.rnd_seed = rand();
 
       auto screen_mapped = scope.screen_data->Map();
-      memcpy(screen_mapped, &screen, sizeof(Screen));
-      scope.screen_data->Unmap();
+      memcpy(screen_mapped.data(), &screen, sizeof(Screen));
     }
 
     {
@@ -190,8 +185,7 @@ namespace RayGene3D
       camera_frustum.view_inv = glm::inverse(camera_frustum.view);
 
       auto camera_mapped = scope.camera_data->Map();
-      memcpy(camera_mapped, &camera_frustum, sizeof(Frustum));
-      scope.camera_data->Unmap();
+      memcpy(camera_mapped.data(), &camera_frustum, sizeof(Frustum));
     }
 
     {
@@ -226,13 +220,8 @@ namespace RayGene3D
       shadow_frustum.proj_inv = proj_inv;
 
       auto shadow_mapped = scope.shadow_data->Map();
-      memcpy(shadow_mapped, &shadow_frustum, sizeof(Frustum));
-      scope.shadow_data->Unmap();
+      memcpy(shadow_mapped.data(), &shadow_frustum, sizeof(Frustum));
     }
-  }
-
-  void Render3DBroker::Discard()
-  {
   }
 
   Render3DBroker::Render3DBroker(Wrap& wrap)

@@ -2,8 +2,7 @@ include_guard(GLOBAL)
 
 # The demo uses the local, versioned subset from 3rdparty.zip.
 set(THIRDPARTY_DIR "${CMAKE_CURRENT_LIST_DIR}/../3rdparty")
-if(NOT EXISTS "${THIRDPARTY_DIR}/meshoptimizer/src/meshletutils.cpp" OR
-   NOT EXISTS "${THIRDPARTY_DIR}/spdlog/src/spdlog.cpp")
+if(NOT EXISTS "${THIRDPARTY_DIR}/meshoptimizer/src/meshletutils.cpp")
   message(FATAL_ERROR "Extract the current 3rdparty.zip in the project root before configuring.")
 endif()
 
@@ -51,27 +50,8 @@ add_library(meshoptimizer STATIC
 )
 target_include_directories(meshoptimizer PUBLIC "${MESHOPT_DIR}")
 
-# spdlog v1.15.3, compiled with its bundled fmt.
 find_package(Threads REQUIRED)
-set(SPDLOG_DIR "${THIRDPARTY_DIR}/spdlog")
-add_library(spdlog STATIC
-  "${SPDLOG_DIR}/src/spdlog.cpp"
-  "${SPDLOG_DIR}/src/stdout_sinks.cpp"
-  "${SPDLOG_DIR}/src/color_sinks.cpp"
-  "${SPDLOG_DIR}/src/file_sinks.cpp"
-  "${SPDLOG_DIR}/src/async.cpp"
-  "${SPDLOG_DIR}/src/cfg.cpp"
-  "${SPDLOG_DIR}/src/bundled_fmtlib_format.cpp"
-)
-target_compile_definitions(spdlog PUBLIC SPDLOG_COMPILED_LIB)
-if(MSVC)
-  # Bundled fmt requires UTF-8 in both spdlog and consumers of its headers.
-  target_compile_options(spdlog PUBLIC /utf-8)
-endif()
-target_include_directories(spdlog PUBLIC "${SPDLOG_DIR}/include")
-target_link_libraries(spdlog PUBLIC Threads::Threads)
-
-set_target_properties(spdlog imgui xatlas mikktspace meshoptimizer miniz PROPERTIES FOLDER "Third Party")
+set_target_properties(imgui xatlas mikktspace meshoptimizer miniz PROPERTIES FOLDER "Third Party")
 
 add_library(glfw STATIC IMPORTED)
 target_include_directories(glfw INTERFACE "${THIRDPARTY_DIR}")

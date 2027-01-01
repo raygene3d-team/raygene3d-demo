@@ -40,6 +40,8 @@ THE SOFTWARE.
 #define OBJ_TRIANGULATE
 #include "obj_converter.h"
 
+#include "../../../raygene3d-wrap/handle.h"
+
 namespace RayGene3D
 {
   namespace IO
@@ -58,7 +60,9 @@ namespace RayGene3D
         int32_t src_extent_x = 0;
         int32_t src_extent_y = 0;
         int32_t src_channels = 0;
-        unsigned char* src_data = stbi_load((path + name).c_str(), &src_extent_x, &src_extent_y, &src_channels, STBI_default);
+        using STBImageHandle = UniqueHandle<unsigned char*, stbi_image_free>;
+        STBImageHandle src_data(stbi_load((path + name).c_str(), &src_extent_x, &src_extent_y, &src_channels, STBI_rgb_alpha));
+        BLAST_ASSERT(src_data);
 
         auto dst_extent_x = 1u << (level - 1);
         auto dst_extent_y = 1u << (level - 1);
@@ -66,9 +70,8 @@ namespace RayGene3D
         auto raw = Raw(sizeof(glm::u8vec4) * dst_extent_x * dst_extent_y);
         auto dst_data = reinterpret_cast<uint8_t*>(raw.AccessBytes().first);
 
-        stbir_resize_uint8(src_data, src_extent_x, src_extent_y, 0, dst_data, dst_extent_x, dst_extent_y, 0, dst_channels);
+        stbir_resize_uint8(src_data.get(), src_extent_x, src_extent_y, 0, dst_data, dst_extent_x, dst_extent_y, 0, dst_channels);
 
-        stbi_image_free(src_data);
 
         for (uint32_t i = 0; i < dst_extent_x * dst_extent_y; ++i)
         {

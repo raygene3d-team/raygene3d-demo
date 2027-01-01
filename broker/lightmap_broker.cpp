@@ -32,10 +32,6 @@ THE SOFTWARE.
 namespace RayGene3D
 {
 
-  void LightmapBroker::Initialize()
-  {
-  }
-
   void LightmapBroker::Use()
   {
     sw_traced_lightmap->Disable();
@@ -56,8 +52,7 @@ namespace RayGene3D
       screen.rnd_seed = rand();
 
       auto screen_mapped = scope.screen_data->Map();
-      memcpy(screen_mapped, &screen, sizeof(Screen));
-      scope.screen_data->Unmap();
+      memcpy(screen_mapped.data(), &screen, sizeof(Screen));
     }
 
     ++samples_cur;
@@ -74,20 +69,17 @@ namespace RayGene3D
       break;
     }
 
-    //scope.core->GetDevice()->Use();
+    //scope.core.GetDevice().Use();
 
     //sw_traced_lightmap->Disable();
     //hw_traced_lightmap->Disable();
-  }
-
-  void LightmapBroker::Discard()
-  {
   }
 
   LightmapBroker::LightmapBroker(Wrap& wrap)
     : Broker("lightmap_broker", wrap)
     , scope(wrap.GetCore(), wrap.GetUtil())
   {
+    Device::RegistrationGuard registrations(wrap.GetCore().GetDevice());
     sw_traced_lightmap = std::unique_ptr<Lightmap::Mode>(new Lightmap::SWTracedAtlas(scope));
     //hw_traced_lightmap = std::unique_ptr<Lightmap::Mode>(new Lightmap::HWTracedAtlas(scope));
 

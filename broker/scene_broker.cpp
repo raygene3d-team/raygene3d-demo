@@ -35,7 +35,7 @@ namespace RayGene3D
     const auto items = prop_buffer_vert->GetObjectItem("binary")->GetRawItems<Vertex>();
     const auto stride = sizeof(Vertex);
 
-    scene_buffer_vert = wrap.GetCore()->GetDevice()->CreateResource("scene_buffer_vert",
+    scene_buffer_vert = &wrap.GetCore().GetDevice().CreateResource("scene_buffer_vert",
       Resource::BufferDesc
       {
         Usage(USAGE_VERTEX_ARRAY),
@@ -52,7 +52,7 @@ namespace RayGene3D
     const auto items = prop_buffer_trng->GetObjectItem("binary")->GetRawItems<Triangle>();
     const auto stride = sizeof(Triangle);
 
-    scene_buffer_trng = wrap.GetCore()->GetDevice()->CreateResource("scene_buffer_trng",
+    scene_buffer_trng = &wrap.GetCore().GetDevice().CreateResource("scene_buffer_trng",
       Resource::BufferDesc
       {
         Usage(USAGE_INDEX_ARRAY),
@@ -69,7 +69,7 @@ namespace RayGene3D
     const auto items = prop_buffer_inst->GetObjectItem("binary")->GetRawItems<Instance>();
     const auto stride = sizeof(Instance);
 
-    scene_buffer_inst = wrap.GetCore()->GetDevice()->CreateResource("scene_buffer_inst",
+    scene_buffer_inst = &wrap.GetCore().GetDevice().CreateResource("scene_buffer_inst",
       Resource::BufferDesc
       {
         Usage(USAGE_CONSTANT_DATA),
@@ -86,7 +86,7 @@ namespace RayGene3D
     const auto items = prop_buffer_vert->GetObjectItem("binary")->GetRawItems<Vertex>();
     const auto stride = sizeof(Vertex);
 
-    trace_buffer_vert = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_vert",
+    trace_buffer_vert = &wrap.GetCore().GetDevice().CreateResource("trace_buffer_vert",
       Resource::BufferDesc
       {
         Usage(USAGE_SHADER_RESOURCE | USAGE_RAYTRACING_INPUT),
@@ -103,7 +103,7 @@ namespace RayGene3D
     const auto items = prop_buffer_trng->GetObjectItem("binary")->GetRawItems<Triangle>();
     const auto stride = sizeof(Triangle);
 
-    trace_buffer_trng = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_trng",
+    trace_buffer_trng = &wrap.GetCore().GetDevice().CreateResource("trace_buffer_trng",
       Resource::BufferDesc
       {
         Usage(USAGE_SHADER_RESOURCE | USAGE_RAYTRACING_INPUT),
@@ -120,7 +120,7 @@ namespace RayGene3D
     const auto items = prop_buffer_mlet->GetObjectItem("binary")->GetRawItems<Meshlet>();
     const auto stride = sizeof(Meshlet);
 
-    trace_buffer_mlet = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_mlet",
+    trace_buffer_mlet = &wrap.GetCore().GetDevice().CreateResource("trace_buffer_mlet",
       Resource::BufferDesc
       {
         Usage(USAGE_SHADER_RESOURCE),
@@ -137,7 +137,7 @@ namespace RayGene3D
     const auto items = prop_buffer_inst->GetObjectItem("binary")->GetRawItems<Instance>();
     const auto stride = sizeof(Instance);
 
-    trace_buffer_inst = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_inst",
+    trace_buffer_inst = &wrap.GetCore().GetDevice().CreateResource("trace_buffer_inst",
       Resource::BufferDesc
       {
         Usage(USAGE_SHADER_RESOURCE),
@@ -154,7 +154,7 @@ namespace RayGene3D
     const auto items = prop_buffer_tbox->GetObjectItem("binary")->GetRawItems<Box>();
     const auto stride = sizeof(Box);
 
-    trace_buffer_tbox = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_tbox",
+    trace_buffer_tbox = &wrap.GetCore().GetDevice().CreateResource("trace_buffer_tbox",
       Resource::BufferDesc
       {
         Usage(USAGE_SHADER_RESOURCE),
@@ -171,7 +171,7 @@ namespace RayGene3D
     const auto items = prop_buffer_bbox->GetObjectItem("binary")->GetRawItems<Box>();
     const auto stride = sizeof(Box);
 
-    trace_buffer_bbox = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_bbox",
+    trace_buffer_bbox = &wrap.GetCore().GetDevice().CreateResource("trace_buffer_bbox",
       Resource::BufferDesc
       {
         Usage(USAGE_SHADER_RESOURCE),
@@ -188,7 +188,7 @@ namespace RayGene3D
     const auto items = prop_buffer_vidx->GetObjectItem("binary")->GetRawItems<uint32_t>();
     const auto stride = sizeof(uint32_t);
 
-    trace_buffer_vidx = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_vidx",
+    trace_buffer_vidx = &wrap.GetCore().GetDevice().CreateResource("trace_buffer_vidx",
       Resource::BufferDesc
       {
         Usage(USAGE_SHADER_RESOURCE),
@@ -205,7 +205,7 @@ namespace RayGene3D
     const auto items = prop_buffer_tidx->GetObjectItem("binary")->GetRawItems<uint32_t>(); // Each word packs three byte indices and padding.
     const auto stride = sizeof(uint32_t);
 
-    trace_buffer_tidx = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_tidx",
+    trace_buffer_tidx = &wrap.GetCore().GetDevice().CreateResource("trace_buffer_tidx",
       Resource::BufferDesc
       {
         Usage(USAGE_SHADER_RESOURCE),
@@ -226,7 +226,7 @@ namespace RayGene3D
     const auto size_y = prop_array_aaam->GetObjectItem("size_y")->GetUint();
     const auto bytes = prop_array_aaam->GetObjectItem("binary")->GetRawBytes();
 
-    scene_array_aaam = wrap.GetCore()->GetDevice()->CreateResource("scene_array_aaam",
+    scene_array_aaam = &wrap.GetCore().GetDevice().CreateResource("scene_array_aaam",
       Resource::Tex2DDesc
       {
         Usage(USAGE_SHADER_RESOURCE),
@@ -249,7 +249,7 @@ namespace RayGene3D
     const auto size_y = prop_array_snno->GetObjectItem("size_y")->GetUint();
     const auto bytes = prop_array_snno->GetObjectItem("binary")->GetRawBytes();
 
-    scene_array_snno = wrap.GetCore()->GetDevice()->CreateResource("scene_array_snno",
+    scene_array_snno = &wrap.GetCore().GetDevice().CreateResource("scene_array_snno",
       Resource::Tex2DDesc
       {
         Usage(USAGE_SHADER_RESOURCE),
@@ -272,7 +272,7 @@ namespace RayGene3D
     const auto size_y = prop_array_eeet->GetObjectItem("size_y")->GetUint();
     const auto bytes = prop_array_eeet->GetObjectItem("binary")->GetRawBytes();
 
-    scene_array_eeet = wrap.GetCore()->GetDevice()->CreateResource("scene_array_eeet",
+    scene_array_eeet = &wrap.GetCore().GetDevice().CreateResource("scene_array_eeet",
       Resource::Tex2DDesc
       {
         Usage(USAGE_SHADER_RESOURCE),
@@ -288,101 +288,95 @@ namespace RayGene3D
 
   void SceneBroker::DestroySceneBufferVert()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(scene_buffer_vert);
-    scene_buffer_vert.reset();
+    if (scene_buffer_vert) wrap.GetCore().GetDevice().DestroyResource(*scene_buffer_vert);
+    scene_buffer_vert = nullptr;
   }
 
   void SceneBroker::DestroySceneBufferTrng()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(scene_buffer_trng);
-    scene_buffer_trng.reset();
+    if (scene_buffer_trng) wrap.GetCore().GetDevice().DestroyResource(*scene_buffer_trng);
+    scene_buffer_trng = nullptr;
   }
 
   void SceneBroker::DestroySceneBufferInst()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(scene_buffer_inst);
-    scene_buffer_inst.reset();
+    if (scene_buffer_inst) wrap.GetCore().GetDevice().DestroyResource(*scene_buffer_inst);
+    scene_buffer_inst = nullptr;
   }
 
   void SceneBroker::DestroyTraceBufferVert()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(trace_buffer_vert);
-    trace_buffer_vert.reset();
+    if (trace_buffer_vert) wrap.GetCore().GetDevice().DestroyResource(*trace_buffer_vert);
+    trace_buffer_vert = nullptr;
   }
 
   void SceneBroker::DestroyTraceBufferTrng()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(trace_buffer_trng);
-    trace_buffer_trng.reset();
+    if (trace_buffer_trng) wrap.GetCore().GetDevice().DestroyResource(*trace_buffer_trng);
+    trace_buffer_trng = nullptr;
   }
 
   void SceneBroker::DestroyTraceBufferMlet()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(trace_buffer_mlet);
-    trace_buffer_mlet.reset();
+    if (trace_buffer_mlet) wrap.GetCore().GetDevice().DestroyResource(*trace_buffer_mlet);
+    trace_buffer_mlet = nullptr;
   }
 
   void SceneBroker::DestroyTraceBufferInst()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(trace_buffer_inst);
-    trace_buffer_inst.reset();
+    if (trace_buffer_inst) wrap.GetCore().GetDevice().DestroyResource(*trace_buffer_inst);
+    trace_buffer_inst = nullptr;
   }
 
   void SceneBroker::DestroyTraceBufferTBox()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(trace_buffer_tbox);
-    trace_buffer_tbox.reset();
+    if (trace_buffer_tbox) wrap.GetCore().GetDevice().DestroyResource(*trace_buffer_tbox);
+    trace_buffer_tbox = nullptr;
   }
 
   void SceneBroker::DestroyTraceBufferBBox()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(trace_buffer_bbox);
-    trace_buffer_bbox.reset();
+    if (trace_buffer_bbox) wrap.GetCore().GetDevice().DestroyResource(*trace_buffer_bbox);
+    trace_buffer_bbox = nullptr;
   }
 
   void SceneBroker::DestroyTraceBufferVIdx()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(trace_buffer_vidx);
-    trace_buffer_vidx.reset();
+    if (trace_buffer_vidx) wrap.GetCore().GetDevice().DestroyResource(*trace_buffer_vidx);
+    trace_buffer_vidx = nullptr;
   }
 
   void SceneBroker::DestroyTraceBufferTIdx()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(trace_buffer_tidx);
-    trace_buffer_tidx.reset();
+    if (trace_buffer_tidx) wrap.GetCore().GetDevice().DestroyResource(*trace_buffer_tidx);
+    trace_buffer_tidx = nullptr;
   }
 
   void SceneBroker::DestroySceneArrayAAAM()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(scene_array_aaam);
-    scene_array_aaam.reset();
+    if (scene_array_aaam) wrap.GetCore().GetDevice().DestroyResource(*scene_array_aaam);
+    scene_array_aaam = nullptr;
   }
 
   void SceneBroker::DestroySceneArraySNNO()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(scene_array_snno);
-    scene_array_snno.reset();
+    if (scene_array_snno) wrap.GetCore().GetDevice().DestroyResource(*scene_array_snno);
+    scene_array_snno = nullptr;
   }
 
   void SceneBroker::DestroySceneArrayEEET()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(scene_array_eeet);
-    scene_array_eeet.reset();
+    if (scene_array_eeet) wrap.GetCore().GetDevice().DestroyResource(*scene_array_eeet);
+    scene_array_eeet = nullptr;
   }
 
   //void SceneBroker::DestroySceneArray3()
   //{
-  //  wrap.GetCore()->GetDevice()->DestroyResource(scene_array_3);
+  //  wrap.GetCore().GetDevice().DestroyResource(scene_array_3);
   //  scene_array_3.reset();
   //}
 
-  void SceneBroker::Initialize()
-  {}
-
   void SceneBroker::Use()
-  {}
-
-  void SceneBroker::Discard()
   {}
 
   SceneBroker::SceneBroker(Wrap& wrap)
@@ -408,6 +402,7 @@ namespace RayGene3D
       prop_array_eeet = prop_scene->GetObjectItem("array_eeet");
     }
 
+    Device::RegistrationGuard registrations(wrap.GetCore().GetDevice());
     CreateSceneBufferVert();
     CreateSceneBufferTrng();
     CreateSceneBufferInst();

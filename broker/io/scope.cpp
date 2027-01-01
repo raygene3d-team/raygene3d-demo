@@ -80,7 +80,7 @@ namespace RayGene3D
       util->GetStorage()->GetTree()->SetObjectItem("scene", prop_scene);
     }
 
-    Scope::Scope(const std::unique_ptr<Core>& core, const std::unique_ptr<Util>& util)
+    Scope::Scope(Core& core, const std::unique_ptr<Util>& util)
       : core(core)
       , util(util)
       , aaam_array(Format::FORMAT_R8G8B8A8_UNORM, 4, 4, 1u)

@@ -39,7 +39,7 @@ namespace RayGene3D
       const auto size_y = scope.prop_atlas_size_x->GetUint();
       const auto layers = scope.prop_atlas_layers->GetUint();
 
-      sw_traced_pass = scope.core->GetDevice()->CreatePass("lightmap_sw_traced_pass",
+      sw_traced_pass = &scope.core.GetDevice().CreatePass("lightmap_sw_traced_pass",
         Pass::TYPE_COMPUTE,
         size_x / 8,
         size_y / 8,
@@ -60,7 +60,7 @@ namespace RayGene3D
 
       std::vector<std::pair<std::string, std::string>> defines;
 
-      sw_traced_config = sw_traced_pass->CreateConfig("lightmap_sw_traced_config",
+      sw_traced_config = &sw_traced_pass->CreateConfig("lightmap_sw_traced_config",
         "./asset/shaders/", "lightmap_sw_traced.hlsl",
         Config::Compilation(Config::COMPILATION_COMP),
         { defines.data(), defines.size() },
@@ -85,30 +85,30 @@ namespace RayGene3D
        { Batch::Sampler::FILTERING_NEAREST, 1, Batch::Sampler::ADDRESSING_REPEAT, Batch::Sampler::COMPARISON_NEVER, {0.0f, 0.0f, 0.0f, 0.0f},-FLT_MAX, FLT_MAX, 0.0f },
       };
 
-      const auto& screen_data = scope.screen_data->CreateView("lightmap_sw_traced_screen_data",
+      auto& screen_data = scope.screen_data->CreateView("lightmap_sw_traced_screen_data",
         Usage(USAGE_CONSTANT_DATA)
       );
-      const std::shared_ptr<View> ub_views[] = {
+      const ViewBinding ub_views[] = {
         screen_data,
       };
 
-      const auto& trace_buffer_tbox = scope.trace_buffer_tbox->CreateView("lightmap_sw_trace_buffer_tbox",
+      auto& trace_buffer_tbox = scope.trace_buffer_tbox.CreateView("lightmap_sw_trace_buffer_tbox",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const auto& trace_buffer_bbox = scope.trace_buffer_bbox->CreateView("lightmap_sw_trace_buffer_bbox",
+      auto& trace_buffer_bbox = scope.trace_buffer_bbox.CreateView("lightmap_sw_trace_buffer_bbox",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const auto& trace_buffer_inst = scope.trace_buffer_inst->CreateView("lightmap_sw_trace_buffer_inst",
+      auto& trace_buffer_inst = scope.trace_buffer_inst.CreateView("lightmap_sw_trace_buffer_inst",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const auto& trace_buffer_trng = scope.trace_buffer_trng->CreateView("lightmap_sw_trace_buffer_trng",
+      auto& trace_buffer_trng = scope.trace_buffer_trng.CreateView("lightmap_sw_trace_buffer_trng",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const auto& trace_buffer_vert = scope.trace_buffer_vert->CreateView("lightmap_sw_trace_buffer_vert",
+      auto& trace_buffer_vert = scope.trace_buffer_vert.CreateView("lightmap_sw_trace_buffer_vert",
         Usage(USAGE_SHADER_RESOURCE)
       );
 
-      const std::shared_ptr<View> rb_views[] = {
+      const ViewBinding rb_views[] = {
         trace_buffer_tbox,
         trace_buffer_bbox,
         trace_buffer_inst,
@@ -116,33 +116,33 @@ namespace RayGene3D
         trace_buffer_vert,
       };
 
-      const auto& scene_array_aaam = scope.scene_array_aaam->CreateView("lightmap_sw_scene_array_aaam",
+      auto& scene_array_aaam = scope.scene_array_aaam.CreateView("lightmap_sw_scene_array_aaam",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const auto& scene_array_snno = scope.scene_array_snno->CreateView("lightmap_sw_scene_array_snno",
+      auto& scene_array_snno = scope.scene_array_snno.CreateView("lightmap_sw_scene_array_snno",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const auto& scene_array_eeet = scope.scene_array_eeet->CreateView("lightmap_sw_scene_array_eeet",
+      auto& scene_array_eeet = scope.scene_array_eeet.CreateView("lightmap_sw_scene_array_eeet",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const auto& sw_traced_input = scope.lightmaps_input->CreateView("lightmap_sw_traced_input",
+      auto& sw_traced_input = scope.lightmaps_input->CreateView("lightmap_sw_traced_input",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const std::shared_ptr<View> ri_views[] = {
+      const ViewBinding ri_views[] = {
         scene_array_aaam,
         scene_array_snno,
         scene_array_eeet,
         sw_traced_input,
       };
 
-      const auto& sw_traced_accum = scope.lightmaps_accum->CreateView("lightmap_sw_traced_accum",
+      auto& sw_traced_accum = scope.lightmaps_accum->CreateView("lightmap_sw_traced_accum",
         Usage(USAGE_UNORDERED_ACCESS)
       );
-      const std::shared_ptr<View> wi_views[] = {
+      const ViewBinding wi_views[] = {
         sw_traced_accum,
       };
 
-      sw_traced_batch = sw_traced_config->CreateBatch("lightmap_sw_traced_batch",
+      sw_traced_batch = &sw_traced_config->CreateBatch("lightmap_sw_traced_batch",
         { entities, std::size(entities) },
         { samplers, std::size(samplers) },
         { ub_views, std::size(ub_views) },
@@ -156,20 +156,20 @@ namespace RayGene3D
 
     void SWTracedAtlas::DestroySWTracedBatch()
     {
-      sw_traced_config->DestroyBatch(sw_traced_batch);
-      sw_traced_batch.reset();
+      if (sw_traced_batch) sw_traced_config->DestroyBatch(*sw_traced_batch);
+      sw_traced_batch = nullptr;
     }
 
     void SWTracedAtlas::DestroySWTracedConfig()
     {
-      sw_traced_pass->DestroyConfig(sw_traced_config);
-      sw_traced_config.reset();
+      if (sw_traced_config) sw_traced_pass->DestroyConfig(*sw_traced_config);
+      sw_traced_config = nullptr;
     }
 
     void SWTracedAtlas::DestroySWTracedPass()
     {
-      scope.core->GetDevice()->DestroyPass(sw_traced_pass);
-      sw_traced_pass.reset();
+      if (sw_traced_pass) scope.core.GetDevice().DestroyPass(*sw_traced_pass);
+      sw_traced_pass = nullptr;
     }
 
     void SWTracedAtlas::Enable()

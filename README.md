@@ -49,7 +49,7 @@ Run the built demo from the repository root to initialize the configured device 
 ./build/windows/bin/Release/raygene3d-demo.exe --gpu-info
 ```
 
-The probe creates a hidden GLFW window and requires a working display. Each launch prints the path to a new `logs/blast3d_YYYY-MM-DD_HH-MM-SS.log` file under the working directory. The timestamp uses local time. Launches in the same second get numeric suffixes such as `_1`. The console uses spdlog’s default date, time and severity format. The file also includes the source filename and line number.
+The probe creates a hidden GLFW window and requires a working display. Each launch prints the path to a new `logs/blast3d_YYYY-MM-DD_HH-MM-SS.log` file under the working directory. The timestamp uses local time. Launches in the same second get numeric suffixes such as `_1`. Console entries include the local date, time with milliseconds and severity. The file also includes the source filename and line number.
 The Vulkan backend also prints its summary during normal startup. It includes the selected GPU and driver, device API version, device-local heap sizes, queue family, enabled optional features and swapchain settings.
 Heap sizes are capacities, not current free memory. Other backends report the initialized device name.
 
@@ -199,7 +199,11 @@ BLAST_INFO("Initialized device: %s", device->GetName().c_str());
 
 The defaults show Debug and higher in both outputs. Use `Logger::SetConsoleLevel` and `Logger::SetFileLevel` to adjust them independently. Set `settings.timestamped = false` to truncate a fixed log file at startup. `Logger::GetFilePath()` returns the active path or an empty string when file logging is unavailable.
 
-- `BLAST_LOG` is an alias for `BLAST_INFO`. The severity macros accept printf-style arguments.
+The logger writes synchronously and flushes each enabled output after every message. A single mutex keeps console and file records in the same order across threads. File failures disable file output while console logging remains available. Set `settings.colored = false` to disable automatic terminal colors.
+
+After initialization the logger formats each message in a 1,024-byte local buffer and writes the prefix separately. The logger makes no explicit heap allocations on this path. Standard library formatting, time conversion and I/O may allocate internally.
+
+- `BLAST_LOG` is an alias for `BLAST_INFO`. The severity macros accept printf-style arguments. Logger setup, output and flushing are non-throwing. Failed writes can be dropped. The message body is limited to 1,023 bytes including the ` [truncated]` marker when needed. Timestamps, severity and source locations are added separately.
 - `BLAST_ASSERT(condition)` evaluates its expression exactly once in every build, even with `NDEBUG` defined. A failed assertion throws `std::runtime_error` with the expression, file, line and function. The demo’s top-level exception handler logs the failure and exits with code 1.
 
 ## Controls
@@ -346,7 +350,7 @@ When repackaging, use LF for source files and keep fonts and compiled libraries 
 
 | CMake target type | Targets |
 | --- | --- |
-| Static libraries | `imgui`, `xatlas`, `meshoptimizer`, `mikktspace`, `miniz`, `spdlog` |
+| Static libraries | `imgui`, `xatlas`, `meshoptimizer`, `mikktspace`, `miniz` |
 | Imported static library | `glfw` selects the bundled platform library and uses `glfw3d.lib` for Windows Debug builds |
 | Interface libraries | `glm::glm`, `nlohmann_json::nlohmann_json`, `digestpp`, `stb`, `tinyexr`, `tinygltf`, `tinyobjloader` |
 
@@ -358,7 +362,6 @@ Rebuild the demo afterwards to link the updated library. Interface targets provi
 | [GLFW](https://github.com/glfw/glfw/tree/15e05adf67203baf5c6c5349240208502c68b27c) | June 2021 headers and platform-specific prebuilt libraries |
 | [GLM](https://github.com/g-truc/glm/tree/0.9.9.8) | Header subset for the demo and all backend sources. Restore any additional extensions from 0.9.9.8. |
 | [Dear ImGui](https://github.com/ocornut/imgui/tree/v1.76) | v1.76, including the demo window and bundled fonts |
-| [spdlog v1.15.3](https://github.com/gabime/spdlog/tree/v1.15.3) | Static library built from the upstream headers and sources with bundled fmt. The license is included in `src/spdlog.cpp`. The demo flushes each message to stdout and the file. |
 | [meshoptimizer v1.3](https://github.com/zeux/meshoptimizer/tree/v1.3) | Static CMake target with the six implementation files needed by the geometry converter. The rest of the upstream API is not bundled. |
 | [MikkTSpace](https://github.com/mmikk/MikkTSpace) and [xatlas](https://github.com/jpcy/xatlas) | Tangent generation and texture atlas generation |
 | [stb](https://github.com/nothings/stb) | Image loading, writing and resizing. Implementations live in `raygene3d-util/util/array.cpp`. |

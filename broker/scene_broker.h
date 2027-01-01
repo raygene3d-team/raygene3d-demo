@@ -54,24 +54,24 @@ namespace RayGene3D
     SPtrProperty prop_array_eeet;
 
   protected:
-    SPtrResource scene_buffer_vert;
-    SPtrResource scene_buffer_trng;   
-    SPtrResource scene_buffer_inst;
+    Resource* scene_buffer_vert{};
+    Resource* scene_buffer_trng{};
+    Resource* scene_buffer_inst{};
     
-    SPtrResource trace_buffer_vert;
-    SPtrResource trace_buffer_trng;
-    SPtrResource trace_buffer_mlet;
+    Resource* trace_buffer_vert{};
+    Resource* trace_buffer_trng{};
+    Resource* trace_buffer_mlet{};
 
-    SPtrResource trace_buffer_inst;
-    SPtrResource trace_buffer_tbox;
-    SPtrResource trace_buffer_bbox;
+    Resource* trace_buffer_inst{};
+    Resource* trace_buffer_tbox{};
+    Resource* trace_buffer_bbox{};
 
-    SPtrResource trace_buffer_vidx;
-    SPtrResource trace_buffer_tidx;
+    Resource* trace_buffer_vidx{};
+    Resource* trace_buffer_tidx{};
 
-    SPtrResource scene_array_aaam;
-    SPtrResource scene_array_snno;
-    SPtrResource scene_array_eeet;
+    Resource* scene_array_aaam{};
+    Resource* scene_array_snno{};
+    Resource* scene_array_eeet{};
 
   protected:
     void CreateSceneBufferVert();
@@ -114,9 +114,7 @@ namespace RayGene3D
     void DestroySceneArrayEEET();
 
   public:
-    void Initialize() override;
     void Use() override;
-    void Discard() override;
 
   public:
     SceneBroker(Wrap& wrap);

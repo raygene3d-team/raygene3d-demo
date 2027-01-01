@@ -40,9 +40,9 @@ namespace RayGene3D
       const Scope& scope;
 
     protected:
-      SPtrPass average_pass;
-      SPtrConfig average_config;
-      SPtrBatch average_batch;
+      Pass* average_pass{};
+      Config* average_config{};
+      Batch* average_batch{};
 
     protected:
       void CreateAveragePass();

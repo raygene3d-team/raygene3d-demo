@@ -11,6 +11,18 @@ using namespace RayGene3D;
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
 
+// Use a concrete subclass since abstract types are never constructible.
+struct UsableProbe final : Usable
+{
+  using Usable::Usable;
+  void Use() override {}
+};
+static_assert(std::is_constructible_v<UsableProbe, const std::string&>);
+static_assert(!std::is_copy_constructible_v<UsableProbe>);
+static_assert(!std::is_copy_assignable_v<UsableProbe>);
+static_assert(!std::is_move_constructible_v<UsableProbe>);
+static_assert(!std::is_move_assignable_v<UsableProbe>);
+
 static_assert(!std::is_constructible_v<Property, char*>);
 static_assert(!std::is_constructible_v<Property, const char*>);
 static_assert(!std::is_constructible_v<Property, decltype("hello")>);

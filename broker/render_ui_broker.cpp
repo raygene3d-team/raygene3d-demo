@@ -1,18 +1,24 @@
 #include "render_ui_broker.h"
 
-#include <imgui/imgui.h>
-
 namespace RayGene3D
 {
+  namespace
+  {
+    struct ImGuiContextScope
+    {
+      ImGuiContext* previous = ImGui::GetCurrentContext();
+
+      explicit ImGuiContextScope(ImGuiContext* active) { ImGui::SetCurrentContext(active); }
+      ~ImGuiContextScope() { ImGui::SetCurrentContext(previous); }
+    };
+  }
+
   const uint32_t RenderUIBroker::sub_limit;
   const uint32_t RenderUIBroker::arg_limit;
 
-  void RenderUIBroker::Initialize()
-  {
-  }
-
   void RenderUIBroker::Use()
   {
+    ImGuiContextScope current(context.get());
     ImGuiIO& io = ImGui::GetIO();
 
     // Setup display size (every frame to accommodate for window resizing)
@@ -38,7 +44,7 @@ namespace RayGene3D
       auto idx_mapped = idx_resource->Map();
       auto arg_mapped = arg_resource->Map();
 
-      memset(arg_mapped, 0, sizeof(Batch::Graphic) * arg_limit * sub_limit);
+      memset(arg_mapped.data(), 0, sizeof(Batch::Graphic) * arg_limit * sub_limit);
 
       ImDrawData* draw_data = ImGui::GetDrawData();
       const auto pass_count = std::min(sub_limit, uint32_t(draw_data->CmdListsCount));
@@ -57,58 +63,55 @@ namespace RayGene3D
         if (vtx_count > vtx_resource->GetLevelsOrLength() || idx_count > idx_resource->GetLevelsOrLength())
           continue;
 
-        auto vtx_aligned = &reinterpret_cast<ImDrawVert*>(vtx_mapped)[i * vtx_limit];
+        auto vtx_aligned = &vtx_mapped.data<ImDrawVert>()[i * vtx_limit];
         memcpy(vtx_aligned, vtx_data, vtx_stride * vtx_count);
         
-        auto idx_aligned = &reinterpret_cast<ImDrawIdx*>(idx_mapped)[i * idx_limit];
+        auto idx_aligned = &idx_mapped.data<ImDrawIdx>()[i * idx_limit];
         memcpy(idx_aligned, idx_data, idx_stride * idx_count);
 
         const auto arg_count = std::min(arg_limit, uint32_t(cmd_list->CmdBuffer.Size));
         for (uint32_t j = 0; j < arg_count; ++j)
         {
           const auto& draw_data = cmd_list->CmdBuffer[j];
-          auto& graphic_arg = reinterpret_cast<Batch::Graphic*>(arg_mapped)[i * arg_limit + j];
+          auto& graphic_arg = arg_mapped.data<Batch::Graphic>()[i * arg_limit + j];
           graphic_arg = { draw_data.ElemCount, 1u, draw_data.IdxOffset, draw_data.VtxOffset, 0u };
         }
       }
-
-      vtx_resource->Unmap();
-      idx_resource->Unmap();
-      arg_resource->Unmap();
     }
   }
 
 
-  void RenderUIBroker::Discard()
-  {
-  }
-
   void RenderUIBroker::OnCursor(double xpos, double ypos)
   {
+    ImGuiContextScope current(context.get());
     ImGuiIO& io = ImGui::GetIO();
     io.MousePos = ImVec2((float)xpos, (float)ypos);   // Mouse position in screen coordinates (set to -1,-1 if no mouse / on another screen, etc.)
   }
 
   void RenderUIBroker::OnKeyboard(int key, int scancode, int action, int mods)
   {
+    ImGuiContextScope current(context.get());
     ImGuiIO& io = ImGui::GetIO();
     io.KeysDown[key] = action == 1 ? true : false;
   }
 
   void RenderUIBroker::OnMouse(int button, int action, int mods)
   {
+    ImGuiContextScope current(context.get());
     ImGuiIO& io = ImGui::GetIO();
     io.MouseDown[button] = action == 1 ? true : false;
   }
 
   void RenderUIBroker::OnScroll(double xoffset, double yoffset)
   {
+    ImGuiContextScope current(context.get());
     ImGuiIO& io = ImGui::GetIO();
     io.MouseWheel += (float)yoffset;
   }
 
   void RenderUIBroker::OnChar(unsigned int glyph)
   {
+    ImGuiContextScope current(context.get());
     ImGuiIO& io = ImGui::GetIO();
     io.AddInputCharacter(glyph);
   }
@@ -116,19 +119,7 @@ namespace RayGene3D
   RenderUIBroker::RenderUIBroker(Wrap& wrap)
     : Broker("imgui_broker", wrap)
   {
-    const auto find_view_fn = [this](const std::shared_ptr<View>& view)
-    {
-      if (view->GetName().compare("backbuffer_ua_view") == 0)
-      {
-        this->backbuffer_uav = view;
-      }
-
-      if (view->GetName().compare("backbuffer_rt_view") == 0)
-      {
-        this->backbuffer_rtv = view;
-      }
-    };
-    wrap.GetCore()->VisitView(find_view_fn);
+    auto& screen = wrap.GetCore().GetDevice().GetScreen();
 
     const auto& tree = wrap.GetUtil()->GetStorage()->GetTree();
 
@@ -138,14 +129,16 @@ namespace RayGene3D
       prop_extent_y = prop_camera->GetObjectItem("extent_y");
     }
 
-    // The broker destructor cannot release the context if pipeline creation throws.
-    std::unique_ptr<ImGuiContext, decltype(&ImGui::DestroyContext)> context(
-      ImGui::CreateContext(), &ImGui::DestroyContext);
+    // CreateContext may change the current context when none was active.
+    ImGuiContextScope current(nullptr);
+    context.reset(ImGui::CreateContext());
+    BLAST_ASSERT(context);
+    ImGui::SetCurrentContext(context.get());
     ImGui::StyleColorsDark();
     //ImGui::StyleColorsClassic();
 
-    auto* device = wrap.GetCore()->GetDevice().get();
-
+    auto* device = &wrap.GetCore().GetDevice();
+    Device::RegistrationGuard registrations(*device);
 
     {
       const float L = 0.0f;
@@ -159,7 +152,7 @@ namespace RayGene3D
         { (R + L) / (L - R),  (T + B) / (B - T),  0.5f,       1.0f },
       };
 
-      proj_resource = device->CreateResource("imgui_proj_resource",
+      proj_resource = &device->CreateResource("imgui_proj_resource",
         Resource::BufferDesc
         {
           Usage(USAGE_CONSTANT_DATA),
@@ -180,7 +173,7 @@ namespace RayGene3D
       int font_size_y{ 0 };
       ImGui::GetIO().Fonts->GetTexDataAsRGBA32(&font_data, &font_size_x, &font_size_y);
 
-      font_resource = device->CreateResource("imgui_font_resource",
+      font_resource = &device->CreateResource("imgui_font_resource",
         Resource::Tex2DDesc
         {
           Usage(USAGE_SHADER_RESOURCE),
@@ -196,7 +189,7 @@ namespace RayGene3D
     }
 
     {
-      vtx_resource = device->CreateResource("imgui_vtx_resource",
+      vtx_resource = &device->CreateResource("imgui_vtx_resource",
         Resource::BufferDesc
         {
           Usage(USAGE_VERTEX_ARRAY),
@@ -206,7 +199,7 @@ namespace RayGene3D
         Resource::Hint(Resource::HINT_DYNAMIC_BUFFER)
       );
 
-      idx_resource = device->CreateResource("imgui_idx_resource",
+      idx_resource = &device->CreateResource("imgui_idx_resource",
         Resource::BufferDesc
         {
           Usage(USAGE_INDEX_ARRAY),
@@ -216,7 +209,7 @@ namespace RayGene3D
         Resource::Hint(Resource::HINT_DYNAMIC_BUFFER)
       );
 
-      arg_resource = device->CreateResource("imgui_arg_resource",
+      arg_resource = &device->CreateResource("imgui_arg_resource",
         Resource::BufferDesc
         {
           Usage(USAGE_ARGUMENT_LIST),
@@ -233,10 +226,10 @@ namespace RayGene3D
       const auto layers = 1u;
 
       const Pass::RTAttachment rt_attachments[] = {
-         backbuffer_rtv, std::nullopt,
+         screen.ObtainView("backbuffer_rt_view"), std::nullopt,
       };
 
-      pass = device->CreatePass("imgui_pass",
+      pass = &device->CreatePass("imgui_pass",
         Pass::TYPE_GRAPHIC,
         size_x,
         size_y,
@@ -339,7 +332,7 @@ namespace RayGene3D
         }
       };
 
-      config = pass->CreateConfig("imgui_config",
+      config = &pass->CreateConfig("imgui_config",
         source,
         Config::Compilation(Config::COMPILATION_VERT | Config::COMPILATION_FRAG),
         {},
@@ -355,19 +348,19 @@ namespace RayGene3D
       std::vector<Batch::Entity> entities(sub_limit * arg_limit);
       for (uint32_t i = 0; i < sub_limit; ++i)
       {
-        const auto vtx_view = vtx_resource->CreateView("vtx_view_" + std::to_string(i),
+        auto& vtx_view = vtx_resource->CreateView("vtx_view_" + std::to_string(i),
           Usage(USAGE_VERTEX_ARRAY),
           { i * sizeof(ImDrawVert) * vtx_limit, sizeof(ImDrawVert) * vtx_limit }
         );
 
-        const auto idx_view = idx_resource->CreateView("idx_view_" + std::to_string(i),
+        auto& idx_view = idx_resource->CreateView("idx_view_" + std::to_string(i),
           Usage(USAGE_INDEX_ARRAY),
           { i * sizeof(ImDrawIdx) * idx_limit, sizeof(ImDrawIdx) * idx_limit }
         );
 
         for (uint32_t j = 0; j < arg_limit; ++j)
         {
-          const auto argument_view = arg_resource->CreateView("arg_ci_view_" + std::to_string(j),
+          auto& argument_view = arg_resource->CreateView("arg_ci_view_" + std::to_string(j),
             Usage(USAGE_ARGUMENT_LIST),
             { (i * arg_limit + j) * uint32_t(sizeof(Batch::Graphic)), uint32_t(sizeof(Batch::Graphic)) }
           );
@@ -379,21 +372,21 @@ namespace RayGene3D
         { Batch::Sampler::FILTERING_LINEAR, 0, Batch::Sampler::ADDRESSING_REPEAT, Batch::Sampler::COMPARISON_NEVER, {0.0f, 0.0f, 0.0f, 0.0f}, 0.0f, 0.0f, 0.0f },
       };
 
-      auto proj_view = proj_resource->CreateView("imgui_proj_view",
+      auto& proj_view = proj_resource->CreateView("imgui_proj_view",
         Usage(USAGE_CONSTANT_DATA)
       );
-      const std::shared_ptr<View> ub_views[] = {
+      const ViewBinding ub_views[] = {
           proj_view,
       };
 
-      auto font_view = font_resource->CreateView("imgui_font_view",
+      auto& font_view = font_resource->CreateView("imgui_font_view",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const std::shared_ptr<View> ri_views[] = {
+      const ViewBinding ri_views[] = {
           font_view,
       };
 
-      batch = config->CreateBatch("imgui_layout",
+      batch = &config->CreateBatch("imgui_layout",
         { entities.data(), entities.size()},
         { samplers, std::size(samplers) },
         { ub_views, std::size(ub_views) },
@@ -425,34 +418,32 @@ namespace RayGene3D
 
     io.RenderDrawListsFn = nullptr;  // Alternatively you can set this to NULL and call ImGui::GetDrawData() after ImGui::Render() to get the same ImDrawData pointer.
     io.ImeWindowHandle = nullptr;
-    context.release();
   }
 
   RenderUIBroker::~RenderUIBroker()
   {
-    config->DestroyBatch(batch);
-    batch.reset();
+    if (batch) config->DestroyBatch(*batch);
+    batch = nullptr;
 
-    pass->DestroyConfig(config);
-    config.reset();
+    if (config) pass->DestroyConfig(*config);
+    config = nullptr;
 
-    wrap.GetCore()->GetDevice()->DestroyPass(pass);
-    pass.reset();
+    if (pass) wrap.GetCore().GetDevice().DestroyPass(*pass);
+    pass = nullptr;
 
-    wrap.GetCore()->GetDevice()->DestroyResource(proj_resource);
-    proj_resource.reset();
+    if (proj_resource) wrap.GetCore().GetDevice().DestroyResource(*proj_resource);
+    proj_resource = nullptr;
 
-    wrap.GetCore()->GetDevice()->DestroyResource(font_resource);
-    font_resource.reset();
+    if (font_resource) wrap.GetCore().GetDevice().DestroyResource(*font_resource);
+    font_resource = nullptr;
 
-    wrap.GetCore()->GetDevice()->DestroyResource(arg_resource);
-    arg_resource.reset();
+    if (arg_resource) wrap.GetCore().GetDevice().DestroyResource(*arg_resource);
+    arg_resource = nullptr;
 
-    wrap.GetCore()->GetDevice()->DestroyResource(idx_resource);
-    idx_resource.reset();
+    if (idx_resource) wrap.GetCore().GetDevice().DestroyResource(*idx_resource);
+    idx_resource = nullptr;
 
-    wrap.GetCore()->GetDevice()->DestroyResource(vtx_resource);
-    vtx_resource.reset();
-    ImGui::DestroyContext();
+    if (vtx_resource) wrap.GetCore().GetDevice().DestroyResource(*vtx_resource);
+    vtx_resource = nullptr;
   }
 }

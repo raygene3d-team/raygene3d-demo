@@ -39,7 +39,7 @@ namespace RayGene3D
       const auto size_y = scope.prop_extent_y->GetUint();
       const auto layers = 1u;
 
-      hw_traced_pass = scope.core->GetDevice()->CreatePass("render_3d_hw_traced_pass",
+      hw_traced_pass = &scope.core.GetDevice().CreatePass("render_3d_hw_traced_pass",
         Pass::TYPE_TRACING,
         size_x,
         size_y,
@@ -66,7 +66,7 @@ namespace RayGene3D
       const auto hw_traced_shader_name = std::string("render_3d_hw_traced.hlsl");
 
 
-      hw_traced_config = hw_traced_pass->CreateConfig("render_3d_hw_traced_config",
+      hw_traced_config = &hw_traced_pass->CreateConfig("render_3d_hw_traced_config",
         "./asset/shaders/", hw_traced_shader_name,
         Config::Compilation(Config::COMPILATION_RGEN | Config::COMPILATION_CHIT | Config::COMPILATION_MISS),
         { defines.data(), defines.size() },
@@ -84,17 +84,17 @@ namespace RayGene3D
       auto entities = std::vector<Batch::Entity>(count);
       for (auto i = 0u; i < count; ++i)
       {
-        const auto& hw_traced_trace_vertices = scope.trace_buffer_vert->CreateView("render_3d_hw_traced_trace_vertices_" + std::to_string(i),
+        auto& hw_traced_trace_vertices = scope.trace_buffer_vert.CreateView("render_3d_hw_traced_trace_vertices_" + std::to_string(i),
           Usage(USAGE_SHADER_RESOURCE)
         );
-        const std::shared_ptr<View> va_views[] = {
+        const ViewBinding va_views[] = {
           hw_traced_trace_vertices,
         };
 
-        const auto& hw_traced_trace_triangles = scope.trace_buffer_trng->CreateView("render_3d_hw_traced_trace_triangles_" + std::to_string(i),
+        auto& hw_traced_trace_triangles = scope.trace_buffer_trng.CreateView("render_3d_hw_traced_trace_triangles_" + std::to_string(i),
           Usage(USAGE_SHADER_RESOURCE)
         );
-        const std::shared_ptr<View> ia_views[] = {
+        const ViewBinding ia_views[] = {
           hw_traced_trace_triangles,
         };
 
@@ -120,45 +120,45 @@ namespace RayGene3D
       //  { Batch::Sampler::FILTERING_NEAREST, 1, Batch::Sampler::ADDRESSING_REPEAT, Batch::Sampler::COMPARISON_NEVER, {0.0f, 0.0f, 0.0f, 0.0f},-FLT_MAX, FLT_MAX, 0.0f },
       //};
 
-      const auto& hw_traced_screen_data = scope.screen_data->CreateView("render_3d_hw_traced_screen_data",
+      auto& hw_traced_screen_data = scope.screen_data->CreateView("render_3d_hw_traced_screen_data",
         Usage(USAGE_CONSTANT_DATA)
       );
-      const auto& hw_traced_camera_data = scope.camera_data->CreateView("render_3d_hw_traced_camera_data",
+      auto& hw_traced_camera_data = scope.camera_data->CreateView("render_3d_hw_traced_camera_data",
         Usage(USAGE_CONSTANT_DATA)
       );
-      const auto& hw_traced_shadow_data = scope.shadow_data->CreateView("render_3d_hw_traced_shadow_data",
+      auto& hw_traced_shadow_data = scope.shadow_data->CreateView("render_3d_hw_traced_shadow_data",
         Usage(USAGE_CONSTANT_DATA),
         { 0, sizeof(Frustum) }
       );
-      const std::shared_ptr<View> ub_views[] = {
+      const ViewBinding ub_views[] = {
         hw_traced_screen_data,
         hw_traced_camera_data,
         hw_traced_shadow_data,
       };
 
-      const auto& hw_traced_gbuffer_0_texture = scope.gbuffer_0_target->CreateView("render_3d_hw_traced_gbuffer_0_texture",
+      auto& hw_traced_gbuffer_0_texture = scope.gbuffer_0_target->CreateView("render_3d_hw_traced_gbuffer_0_texture",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const auto& hw_traced_gbuffer_1_texture = scope.gbuffer_1_target->CreateView("render_3d_hw_traced_gbuffer_1_texture",
+      auto& hw_traced_gbuffer_1_texture = scope.gbuffer_1_target->CreateView("render_3d_hw_traced_gbuffer_1_texture",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const auto& hw_traced_depth_texture = scope.depth_target->CreateView("render_3d_hw_traced_depth_texture",
+      auto& hw_traced_depth_texture = scope.depth_target->CreateView("render_3d_hw_traced_depth_texture",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const std::shared_ptr<View> ri_views[] = {
+      const ViewBinding ri_views[] = {
         hw_traced_gbuffer_0_texture,
         hw_traced_gbuffer_1_texture,
         hw_traced_depth_texture,
       };
 
-      const auto& hw_traced_color_texture = scope.color_target->CreateView("render_3d_hw_traced_color_texture",
+      auto& hw_traced_color_texture = scope.color_target->CreateView("render_3d_hw_traced_color_texture",
         Usage(USAGE_UNORDERED_ACCESS)
       );
-      const std::shared_ptr<View> wi_views[] = {
+      const ViewBinding wi_views[] = {
         hw_traced_color_texture,
       };
 
-      hw_traced_batch = hw_traced_config->CreateBatch("render_3d_hw_traced_batch",
+      hw_traced_batch = &hw_traced_config->CreateBatch("render_3d_hw_traced_batch",
         { entities.data(), entities.size() },
         {},
         { ub_views, std::size(ub_views) },
@@ -172,20 +172,20 @@ namespace RayGene3D
 
     void HWTracedShadow::DestroyHWTracedBatch()
     {
-      hw_traced_config->DestroyBatch(hw_traced_batch);
-      hw_traced_batch.reset();
+      if (hw_traced_batch) hw_traced_config->DestroyBatch(*hw_traced_batch);
+      hw_traced_batch = nullptr;
     }
 
     void HWTracedShadow::DestroyHWTracedConfig()
     {
-      hw_traced_pass->DestroyConfig(hw_traced_config);
-      hw_traced_config.reset();
+      if (hw_traced_config) hw_traced_pass->DestroyConfig(*hw_traced_config);
+      hw_traced_config = nullptr;
     }
 
     void HWTracedShadow::DestroyHWTracedPass()
     {
-      scope.core->GetDevice()->DestroyPass(hw_traced_pass);
-      hw_traced_pass.reset();
+      if (hw_traced_pass) scope.core.GetDevice().DestroyPass(*hw_traced_pass);
+      hw_traced_pass = nullptr;
     }
 
     HWTracedShadow::HWTracedShadow(Scope& scope, bool use_mesh_pipe)

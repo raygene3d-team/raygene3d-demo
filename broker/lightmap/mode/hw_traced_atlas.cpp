@@ -39,7 +39,7 @@ namespace RayGene3D
       const auto size_y = scope.prop_atlas_size_x->GetUint();
       const auto layers = scope.prop_atlas_layers->GetUint();
 
-      hw_traced_pass = scope.core->GetDevice()->CreatePass("lightmap_hw_traced_pass",
+      hw_traced_pass = &scope.core.GetDevice().CreatePass("lightmap_hw_traced_pass",
         Pass::TYPE_TRACING,
         size_x,
         size_y,
@@ -61,7 +61,7 @@ namespace RayGene3D
       std::vector<std::pair<std::string, std::string>> defines;
       //defines.push_back({ "NORMAL_ENCODING_ALGORITHM", normal_encoding_method });
 
-      hw_traced_config = hw_traced_pass->CreateConfig("lightmap_hw_traced_config",
+      hw_traced_config = &hw_traced_pass->CreateConfig("lightmap_hw_traced_config",
         shader_ss.str(),
         Config::Compilation(Config::COMPILATION_RGEN | Config::COMPILATION_MISS),
         { defines.data(), defines.size() },
@@ -78,17 +78,17 @@ namespace RayGene3D
       //auto entities = std::vector<Batch::Entity>(count);
       //for (auto i = 0u; i < count; ++i)
       //{
-      //  auto hw_traced_trace_vertices = scope.trace_vertices->CreateView("lightmap_hw_traced_trace_vertices_" + std::to_string(i),
+      //  auto& hw_traced_trace_vertices = scope.trace_vertices->CreateView("lightmap_hw_traced_trace_vertices_" + std::to_string(i),
       //    Usage(USAGE_SHADER_RESOURCE) //USAGE_RAYTRACING_INPUT
       //  );
-      //  const std::shared_ptr<View> va_views[] = {
+      //  const ViewBinding va_views[] = {
       //    hw_traced_trace_vertices,
       //  };
 
-      //  auto hw_traced_trace_triangles = scope.trace_triangles->CreateView("lightmap_hw_traced_trace_triangles_" + std::to_string(i),
+      //  auto& hw_traced_trace_triangles = scope.trace_triangles->CreateView("lightmap_hw_traced_trace_triangles_" + std::to_string(i),
       //    Usage(USAGE_SHADER_RESOURCE) //USAGE_RAYTRACING_INPUT
       //  );
-      //  const std::shared_ptr<View> ia_views[] = {
+      //  const ViewBinding ia_views[] = {
       //    hw_traced_trace_triangles,
       //  };
 
@@ -114,24 +114,24 @@ namespace RayGene3D
       //  { Batch::Sampler::FILTERING_NEAREST, 1, Batch::Sampler::ADDRESSING_REPEAT, Batch::Sampler::COMPARISON_NEVER, {0.0f, 0.0f, 0.0f, 0.0f},-FLT_MAX, FLT_MAX, 0.0f },
       //};
 
-      //auto hw_traced_screen_data = scope.screen_data->CreateView("lightmap_hw_traced_screen_data",
+      //auto& hw_traced_screen_data = scope.screen_data->CreateView("lightmap_hw_traced_screen_data",
       //  Usage(USAGE_CONSTANT_DATA)
       //);
-      //const std::shared_ptr<View> ub_views[] = {
+      //const ViewBinding ub_views[] = {
       //  hw_traced_screen_data,
       //};
 
-      //auto hw_traced_input = scope.lightmaps_input->CreateView("lightmap_hw_traced_input",
+      //auto& hw_traced_input = scope.lightmaps_input->CreateView("lightmap_hw_traced_input",
       //  Usage(USAGE_SHADER_RESOURCE)
       //);
-      //const std::shared_ptr<View> ri_views[] = {
+      //const ViewBinding ri_views[] = {
       //  hw_traced_input,
       //};
 
-      //auto hw_traced_accum = scope.lightmaps_accum->CreateView("lightmap_hw_traced_accum",
+      //auto& hw_traced_accum = scope.lightmaps_accum->CreateView("lightmap_hw_traced_accum",
       //  Usage(USAGE_UNORDERED_ACCESS)
       //);
-      //const std::shared_ptr<View> wi_views[] = {
+      //const ViewBinding wi_views[] = {
       //  hw_traced_accum,
       //};
 
@@ -149,20 +149,20 @@ namespace RayGene3D
 
     void HWTracedAtlas::DestroyHWTracedBatch()
     {
-      hw_traced_config->DestroyBatch(hw_traced_batch);
-      hw_traced_batch.reset();
+      if (hw_traced_batch) hw_traced_config->DestroyBatch(*hw_traced_batch);
+      hw_traced_batch = nullptr;
     }
 
     void HWTracedAtlas::DestroyHWTracedConfig()
     {
-      hw_traced_pass->DestroyConfig(hw_traced_config);
-      hw_traced_config.reset();
+      if (hw_traced_config) hw_traced_pass->DestroyConfig(*hw_traced_config);
+      hw_traced_config = nullptr;
     }
 
     void HWTracedAtlas::DestroyHWTracedPass()
     {
-      scope.core->GetDevice()->DestroyPass(hw_traced_pass);
-      hw_traced_pass.reset();
+      if (hw_traced_pass) scope.core.GetDevice().DestroyPass(*hw_traced_pass);
+      hw_traced_pass = nullptr;
     }
 
     void HWTracedAtlas::Enable()

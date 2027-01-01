@@ -73,9 +73,7 @@ namespace RayGene3D
     void Update();
 
   public:
-    void Initialize() override;
     void Use() override;
-    void Discard() override;
 
   public:
     Render3DBroker(Wrap& wrap);

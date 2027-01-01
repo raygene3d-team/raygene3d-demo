@@ -1,9 +1,27 @@
 if(RAYGENE_CPU_TESTS)
+  add_executable(d12_descriptor_tests d12_descriptor_tests.cpp)
+  set_target_properties(d12_descriptor_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+  add_test(NAME cpu.d12_descriptors COMMAND d12_descriptor_tests)
+  set_tests_properties(cpu.d12_descriptors PROPERTIES LABELS cpu)
+
+  if(VULKAN IN_LIST RAYGENE_BACKENDS)
+    add_executable(vulkan_handle_tests vulkan_handle_tests.cpp)
+    target_link_libraries(vulkan_handle_tests PRIVATE Vulkan::Headers)
+    set_target_properties(vulkan_handle_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+    add_test(NAME cpu.vulkan_handles COMMAND vulkan_handle_tests)
+    set_tests_properties(cpu.vulkan_handles PROPERTIES LABELS cpu)
+  endif()
+
   add_executable(logging_tests logging_tests.cpp)
   target_link_libraries(logging_tests PRIVATE ${NAME}-log)
   set_target_properties(logging_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
   add_test(NAME cpu.logging COMMAND logging_tests)
-  set_tests_properties(cpu.logging PROPERTIES LABELS cpu)
+  add_test(NAME cpu.logging_fallback COMMAND logging_tests fallback)
+  add_test(NAME cpu.logging_fixed COMMAND logging_tests fixed)
+  set_tests_properties(cpu.logging cpu.logging_fallback cpu.logging_fixed PROPERTIES LABELS cpu)
+  set_tests_properties(cpu.logging_fallback PROPERTIES
+    PASS_REGULAR_EXPRESSION "warning.*Console survived" FAIL_REGULAR_EXPRESSION "Filtered")
+  set_tests_properties(cpu.logging_fixed PROPERTIES FAIL_REGULAR_EXPRESSION "File only|Filtered")
 
   add_executable(property_tests property_tests.cpp)
   target_link_libraries(property_tests PRIVATE ${NAME}-util)
@@ -48,7 +66,8 @@ if(VULKAN IN_LIST RAYGENE_BACKENDS)
   target_compile_definitions(${NAME}-demo PRIVATE RAYGENE_TEST_VULKAN)
   raygene_gpu_tests(vulkan shadows mesh rt mesh-rt resize fallback fallback-no-rt fallback-no-mesh)
   target_compile_definitions(${NAME}-core PRIVATE RAYGENE_VULKAN_FAULT_TESTS)
-  foreach(fault IN ITEMS lightmaps_accum render_3d_geometry_batch render_3d_skybox_batch
+  foreach(fault IN ITEMS device_staging_buffer environment_reflection_batch_3
+                         lightmaps_accum render_3d_geometry_batch render_3d_skybox_batch
                          render_3d_present_batch imgui_layout render_3d_shadowmap_batch
                          shader-syntax shader-include shader-file render_3d_geometry_config.frag
                          loss-vkQueueWaitIdle-upload loss-vkQueueSubmit-render loss-vkWaitForFences-render

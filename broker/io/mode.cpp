@@ -28,6 +28,7 @@ THE SOFTWARE.
 
 
 #include "mode.h"
+#include "../../raygene3d-wrap/handle.h"
 #include <meshoptimizer.h>
 
 //#define STB_IMAGE_IMPLEMENTATION
@@ -315,7 +316,9 @@ namespace RayGene3D
       const uint32_t resolution = 2048;
       const float texel_density = 40.0;
 
-      const auto xatlas = xatlas::Create();
+      using XAtlasHandle = UniqueHandle<xatlas::Atlas*, xatlas::Destroy>;
+      const XAtlasHandle atlas(xatlas::Create());
+      BLAST_ASSERT(atlas);
 
       for (auto& mesh : mesh_items)
       {
@@ -330,22 +333,22 @@ namespace RayGene3D
         mesh_decl.indexCount = mesh.triangles.size() * 3u;
         mesh_decl.indexData = mesh.triangles.data();
         mesh_decl.indexFormat = xatlas::IndexFormat::UInt32;
-        const auto res = xatlas::AddMesh(xatlas, mesh_decl);
+        const auto res = xatlas::AddMesh(atlas.get(), mesh_decl);
         BLAST_ASSERT(xatlas::AddMeshError::Success == res);
       }
 
       xatlas::ChartOptions chartOptions;
       chartOptions.useInputMeshUvs = true;
-      xatlas::ComputeCharts(xatlas, chartOptions);
+      xatlas::ComputeCharts(atlas.get(), chartOptions);
 
       xatlas::PackOptions packOptions;
       packOptions.resolution = resolution;
       packOptions.texelsPerUnit = texel_density;
-      xatlas::PackCharts(xatlas, packOptions);
+      xatlas::PackCharts(atlas.get(), packOptions);
 
-      for (uint32_t i = 0; i < xatlas->meshCount; ++i)
+      for (uint32_t i = 0; i < atlas->meshCount; ++i)
       {
-        const auto& xmesh = xatlas->meshes[i];
+        const auto& xmesh = atlas->meshes[i];
 
         std::vector<Vertex> vertices(xmesh.vertexCount);
         for (uint32_t j = 0; j < xmesh.vertexCount; j++)
@@ -399,8 +402,6 @@ namespace RayGene3D
           }
         }
       }
-
-      xatlas::Destroy(xatlas);
     }
 
 

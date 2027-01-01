@@ -29,10 +29,6 @@ THE SOFTWARE.
 
 namespace RayGene3D
 {
-  void IOBroker::Initialize()
-  {
-  }
-
   void IOBroker::Use()
   {
     switch (operation)
@@ -50,10 +46,6 @@ namespace RayGene3D
       scope.Export();
     } break;
     }
-  }
-
-  void IOBroker::Discard()
-  {
   }
 
   IOBroker::IOBroker(Wrap& wrap)

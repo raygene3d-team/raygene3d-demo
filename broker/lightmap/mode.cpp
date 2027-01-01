@@ -39,7 +39,7 @@ namespace RayGene3D
       const auto size_y = scope.prop_atlas_size_x->GetUint();
       const auto layers = scope.prop_atlas_layers->GetUint();
 
-      average_pass = scope.core->GetDevice()->CreatePass("lightmap_average_pass",
+      average_pass = &scope.core.GetDevice().CreatePass("lightmap_average_pass",
         Pass::TYPE_COMPUTE,
         size_x / 8,
         size_y / 8,
@@ -57,7 +57,7 @@ namespace RayGene3D
       shader_ss << shader_fs.rdbuf();
       shader_fs.close();
 
-      average_config = average_pass->CreateConfig("lightmap_average_config",
+      average_config = &average_pass->CreateConfig("lightmap_average_config",
         shader_ss.str(),
         Config::COMPILATION_COMP,
         {},
@@ -78,21 +78,21 @@ namespace RayGene3D
         {{}, {}, nullptr, { 0u, size_x / 8 }, { 0u, size_y / 8 }, { 0u, layers }}
       };
 
-      auto average_accum = scope.lightmaps_accum->CreateView("lightmap_average_accum",
+      auto& average_accum = scope.lightmaps_accum->CreateView("lightmap_average_accum",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const std::shared_ptr<View> ri_views[] = {
+      const ViewBinding ri_views[] = {
         average_accum,
       };
 
-      auto average_final = scope.lightmaps_final->CreateView("lightmap_average_final",
+      auto& average_final = scope.lightmaps_final->CreateView("lightmap_average_final",
         Usage(USAGE_UNORDERED_ACCESS)
       );
-      const std::shared_ptr<View> wi_views[] = {
+      const ViewBinding wi_views[] = {
         average_final,
       };
 
-      average_batch = average_config->CreateBatch("render_3d_present_batch",
+      average_batch = &average_config->CreateBatch("render_3d_present_batch",
         { entities, std::size(entities) },
         {},
         {},
@@ -106,20 +106,20 @@ namespace RayGene3D
 
     void Mode::DestroyAverageBatch()
     {
-      average_config->DestroyBatch(average_batch);
-      average_batch.reset();
+      if (average_batch) average_config->DestroyBatch(*average_batch);
+      average_batch = nullptr;
     }
 
     void Mode::DestroyAverageConfig()
     {
-      average_pass->DestroyConfig(average_config);
-      average_config.reset();
+      if (average_config) average_pass->DestroyConfig(*average_config);
+      average_config = nullptr;
     }
 
     void Mode::DestroyAveragePass()
     {
-      scope.core->GetDevice()->DestroyPass(average_pass);
-      average_pass.reset();
+      if (average_pass) scope.core.GetDevice().DestroyPass(*average_pass);
+      average_pass = nullptr;
     }
 
     Mode::Mode(const Scope& scope)

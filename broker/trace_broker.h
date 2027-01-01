@@ -49,13 +49,13 @@ namespace RayGene3D
     SPtrProperty prop_buffer_vert;    
 
   protected:
-    SPtrResource trace_buffer_tbox;
-    SPtrResource trace_buffer_bbox;
+    Resource* trace_buffer_tbox{};
+    Resource* trace_buffer_bbox{};
 
     //Copies of original resources bacause of DX11 limitations
-    SPtrResource trace_buffer_inst;
-    SPtrResource trace_buffer_trng;
-    SPtrResource trace_buffer_vert;    
+    Resource* trace_buffer_inst{};
+    Resource* trace_buffer_trng{};
+    Resource* trace_buffer_vert{};
 
   protected:
     void CreateTraceBufferInst();
@@ -74,9 +74,7 @@ namespace RayGene3D
     void DestroyTraceBufferBBox();
 
   public:
-    void Initialize() override;
     void Use() override;
-    void Discard() override;
 
   public:
     TraceBroker(Wrap& wrap);

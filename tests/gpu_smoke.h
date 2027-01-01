@@ -1,11 +1,10 @@
 #pragma once
 
-#ifdef RAYGENE_TEST_VULKAN
-#include "../raygene3d-core/core/vlk/vlk_device.h"
-#endif
 #include "../broker/render_3d_broker.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
+#include <fstream>
+#include <string_view>
 #include <stdexcept>
 
 namespace RayGene3D
@@ -82,9 +81,92 @@ namespace RayGene3D
     return true;
   }
 
-  template<class Render>
-  void RunGpuSmoke(const std::string& scenario, GLFWwindow* window, Render3DBroker& broker, const Device& device, Render render)
+  inline void CheckResourceLifetime(Device& device)
   {
+    std::ifstream log(Logger::GetFilePath(), std::ios::ate);
+    if (!log) throw std::runtime_error("Cannot read the release diagnostic log");
+
+    auto& buffer = device.CreateResource("test_mapping",
+      Resource::BufferDesc{ Usage(USAGE_VERTEX_ARRAY), 16, 4 }, Resource::HINT_DYNAMIC_BUFFER);
+    {
+      auto first = buffer.Map();
+      auto moved = std::move(first);
+      if (first.data() || !moved.data()) throw std::runtime_error("Mapping transfer failed");
+      static_assert(noexcept(device.DestroyResource(buffer)));
+      if (!buffer.InUse()) throw std::runtime_error("Mapping not tracked");
+      if (device.DestroyResource(buffer)) throw std::runtime_error("Released a mapped resource");
+      try
+      {
+        auto duplicate = buffer.Map();
+        throw std::runtime_error("Duplicate mapping succeeded");
+      }
+      catch (const std::logic_error&) {}
+    }
+    { auto retry = buffer.Map(); }
+    if (!device.DestroyResource(buffer)) throw std::runtime_error("Unmapped buffer still in use");
+    try
+    {
+      device.ObtainResource("test_mapping");
+      throw std::runtime_error("Released buffer still registered");
+    }
+    catch (const std::out_of_range&) {}
+
+    if (device.DestroyResource(device.ObtainResource("imgui_vtx_resource")))
+      throw std::runtime_error("Released a batch input");
+
+    auto& target = device.CreateResource("test_target",
+      Resource::Tex2DDesc{ Usage(USAGE_RENDER_TARGET), 1, 1, FORMAT_B8G8R8A8_UNORM, 16, 16 },
+      Resource::HINT_UNKNOWN);
+    auto& original = device.GetScreen();
+    struct Rollback {};
+    try
+    {
+      Device::RegistrationGuard guard(device);
+      device.SetScreen(target);
+      if (device.DestroyResource(target)) throw std::runtime_error("Released the active screen");
+      throw Rollback{};
+    }
+    catch (const Rollback&) {}
+    if (&device.GetScreen() != &original) throw std::runtime_error("Screen rollback failed");
+
+    auto& view = target.CreateView("test_color", Usage(USAGE_RENDER_TARGET));
+    static_assert(noexcept(target.DestroyView(view)));
+    if (original.DestroyView(view)) throw std::runtime_error("Released another resource's view");
+    const Pass::RTAttachment attachment{ view, std::nullopt };
+    auto& pass = device.CreatePass("test_pass", Pass::TYPE_GRAPHIC, 16, 16, 1, { &attachment, 1 }, {});
+    if (device.DestroyResource(target) || target.DestroyView(view))
+      throw std::runtime_error("Released a bound attachment");
+    device.DestroyPass(pass);
+    if (!target.DestroyView(view) || !device.DestroyResource(target))
+      throw std::runtime_error("Attachment still bound after pass release");
+
+    // Each rejected call emits one error at the caller. Queries and successful releases are silent.
+    constexpr std::string_view expected[] = {
+      "Cannot destroy resource 'test_mapping'. It is mapped.",
+      "Cannot destroy resource 'imgui_vtx_resource'. View 'vtx_view_0' has ",
+      "Cannot destroy resource 'test_target'. It is the active screen.",
+      "Cannot destroy view 'test_color' on resource 'backbuffer_resource'. It belongs to resource 'test_target'.",
+      "Cannot destroy resource 'test_target'. View 'test_color' has 1 active binding.",
+      "Cannot destroy view 'test_color' on resource 'test_target'. It has 1 active binding."
+    };
+    size_t index = 0;
+    std::string line;
+    while (std::getline(log, line))
+    {
+      if (line.find("Cannot destroy ") == std::string::npos) continue;
+      if (index >= std::size(expected) || line.find("[error] [gpu_smoke.h:") == std::string::npos ||
+          line.find(expected[index]) == std::string::npos)
+        throw std::runtime_error("Unexpected release diagnostic: " + line);
+      ++index;
+    }
+    if (index != std::size(expected)) throw std::runtime_error("Missing release diagnostic");
+  }
+
+  template<class Render>
+  void RunGpuSmoke(const std::string& scenario, GLFWwindow* window, Render3DBroker& broker, Device& device, Render render)
+  {
+    if (scenario == "shadows") CheckResourceLifetime(device);
+
     using Renderer = Render3DBroker;
     auto frames = [&] {
       const auto start = device.GetPresentedFrames();
@@ -163,13 +245,13 @@ namespace RayGene3D
         const auto before = device.GetPresentedFrames();
         frames();
         const auto& screen = device.GetScreen();
-        if (device.GetPresentedFrames() == before || !screen ||
+        if (device.GetPresentedFrames() == before ||
             device.GetExtentX() != uint32_t(x) || device.GetExtentY() != uint32_t(y) ||
-            screen->GetSizeX() != uint32_t(x) || screen->GetSizeY() != uint32_t(y))
+            screen.GetSizeX() != uint32_t(x) || screen.GetSizeY() != uint32_t(y))
         {
           BLAST_LOG("Resize mismatch: window %dx%d, framebuffer %dx%d, swapchain %ux%u, backbuffer %ux%u",
             w, h, x, y, device.GetExtentX(), device.GetExtentY(),
-            screen ? screen->GetSizeX() : 0u, screen ? screen->GetSizeY() : 0u);
+            screen.GetSizeX(), screen.GetSizeY());
           throw std::runtime_error("Swapchain, presentation or backbuffer resize failed");
         }
         BLAST_LOG("Presented with matching swapchain and backbuffer at %dx%d", x, y);

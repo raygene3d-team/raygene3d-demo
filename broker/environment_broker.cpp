@@ -31,7 +31,7 @@ namespace RayGene3D
 {
   const uint32_t EnvironmentBroker::levels;
 
-  void EnvironmentBroker::Initialize()
+  void EnvironmentBroker::BuildMaps()
   {
     const auto& prop_tree = wrap.GetUtil()->GetStorage()->GetTree();
     const auto& prop_environment = prop_tree->GetObjectItem("environment");
@@ -144,25 +144,30 @@ namespace RayGene3D
 
   void EnvironmentBroker::Use()
   {
-    for (auto i = 0u; i < levels; ++i)
+    try
     {
-      passes[i]->SetEnabled(true);
+      BuildMaps();
+      for (auto& pass : passes) pass->SetEnabled(true);
+      core.GetDevice().Use();
+    }
+    catch (...)
+    {
+      ReleaseWork();
+      DestroyReflectionMap();
+      DestroySkyboxCubemap();
+      throw;
     }
 
-    core->GetDevice()->Use();
-
-    for (auto i = 0u; i < levels; ++i)
-    {
-      passes[i]->SetEnabled(false);
-    }
+    // Keep the two generated maps registered for subsequent rendering.
+    ReleaseWork();
   }
 
-  void EnvironmentBroker::Discard()
+  void EnvironmentBroker::ReleaseWork() noexcept
   {
     for (auto i = 0u; i < levels; ++i)
     {
-      DestroyBatch(i);
-      DestroyConfig(i);
+      if (batches[i]) DestroyBatch(i);
+      if (configs[i]) DestroyConfig(i);
       DestroyPass(i);
     }
 
@@ -181,7 +186,7 @@ namespace RayGene3D
     const auto size_x = 1u << (int32_t(levels) - 1);
     const auto size_y = 1u << (int32_t(levels) - 1);
 
-    reflection_map = core->GetDevice()->CreateResource("environment_reflection_map",
+    reflection_map = &core.GetDevice().CreateResource("environment_reflection_map",
       Resource::Tex2DDesc
       {
         Usage(USAGE_UNORDERED_ACCESS | USAGE_SHADER_RESOURCE),
@@ -208,7 +213,7 @@ namespace RayGene3D
     const auto size_y = prop_skybox->GetObjectItem("size_y")->GetUint();
     const auto bytes = prop_skybox->GetObjectItem("binary")->GetRawBytes();
 
-    skybox_cubemap = core->GetDevice()->CreateResource("environment_skybox_cubemap",
+    skybox_cubemap = &core.GetDevice().CreateResource("environment_skybox_cubemap",
       Resource::Tex2DDesc
       {
         Usage(USAGE_SHADER_RESOURCE),
@@ -236,7 +241,7 @@ namespace RayGene3D
       { data, count * stride },
     };
 
-    constant_data[level] = core->GetDevice()->CreateResource("environment_constant_data_" + std::to_string(level),
+    constant_data[level] = &core.GetDevice().CreateResource("environment_constant_data_" + std::to_string(level),
       Resource::BufferDesc
       {
         Usage(USAGE_CONSTANT_DATA),
@@ -251,7 +256,7 @@ namespace RayGene3D
 
   void EnvironmentBroker::CreateArgumentList(uint32_t level)
   {
-    argument_list[level] = core->GetDevice()->CreateResource("environment_argument_list_" + std::to_string(level),
+    argument_list[level] = &core.GetDevice().CreateResource("environment_argument_list_" + std::to_string(level),
       Resource::BufferDesc
       {
         Usage(USAGE_ARGUMENT_LIST),
@@ -269,7 +274,7 @@ namespace RayGene3D
     const auto size_y = 1u << (int32_t(levels) - (1 + level));
     const auto layers = 1u;
 
-    passes[level] = core->GetDevice()->CreatePass("environment_reflection_pass_" + std::to_string(level),
+    passes[level] = &core.GetDevice().CreatePass("environment_reflection_pass_" + std::to_string(level),
       Pass::TYPE_COMPUTE,
       size_x,
       size_y,
@@ -285,7 +290,7 @@ namespace RayGene3D
     std::vector<std::pair<std::string, std::string>> defines;
     //defines.push_back({ "NORMAL_ENCODING_ALGORITHM", normal_encoding_method });
 
-    configs[level] = passes[level]->CreateConfig("environment_reflection_config_" + std::to_string(level),
+    configs[level] = &passes[level]->CreateConfig("environment_reflection_config_" + std::to_string(level),
       "./asset/shaders/", "render_3d_reflection_probe.hlsl",
       Config::Compilation(Config::COMPILATION_COMP),
       { defines.data(), defines.size() },
@@ -299,7 +304,7 @@ namespace RayGene3D
 
   void EnvironmentBroker::CreateBatch(uint32_t level)
   {
-    const auto& argument_view = argument_list[level]->CreateView("environment_argument_view_" + std::to_string(level),
+    auto& argument_view = argument_list[level]->CreateView("environment_argument_view_" + std::to_string(level),
       Usage(USAGE_ARGUMENT_LIST)
     );
 
@@ -327,16 +332,16 @@ namespace RayGene3D
       { Batch::Sampler::FILTERING_LINEAR, 0, Batch::Sampler::ADDRESSING_REPEAT, Batch::Sampler::COMPARISON_NEVER, {0.0f, 0.0f, 0.0f, 0.0f},-FLT_MAX, FLT_MAX, 0.0f },
     };
 
-    const auto& constant_view = constant_data[level]->CreateView("environment_argument_view_" + std::to_string(level),
+    auto& constant_view = constant_data[level]->CreateView("environment_argument_view_" + std::to_string(level),
       Usage(USAGE_CONSTANT_DATA)
     );
 
-    const std::shared_ptr<View> ub_views[] = {
+    const ViewBinding ub_views[] = {
       constant_view,
     };
 
 
-    const auto& skybox_ri_view = level == 0
+    auto& skybox_ri_view = level == 0
       ? skybox_cubemap->CreateView("environment_skybox_view_" + std::to_string(level),
         Usage(USAGE_SHADER_RESOURCE),
         { 0u, 1u }, //{ uint32_t(std::min(0, int32_t(quality) - int32_t(1u))), 1u},
@@ -349,21 +354,21 @@ namespace RayGene3D
         View::BIND_CUBEMAP_LAYER);
 
 
-    const std::shared_ptr<View> ri_views[] = {
+    const ViewBinding ri_views[] = {
       skybox_ri_view,
     };
 
-    const auto skybox_wi_view = reflection_map->CreateView("environment_skybox_view_" + std::to_string(level),
+    auto& skybox_wi_view = reflection_map->CreateView("environment_skybox_view_" + std::to_string(level),
             Usage(USAGE_UNORDERED_ACCESS),
             { level, 1u }, //{ uint32_t(std::min(0, int32_t(quality) - int32_t(1u))), 1u},
             { 0u, 6u });
 
 
-    const std::shared_ptr<View> wi_views[] = {
+    const ViewBinding wi_views[] = {
       skybox_wi_view,
     };
 
-    batches[level] = configs[level]->CreateBatch("environment_reflection_batch_" + std::to_string(level),
+    batches[level] = &configs[level]->CreateBatch("environment_reflection_batch_" + std::to_string(level),
       { &entity, 1u },
       { samplers, std::size(samplers) },
       { ub_views, std::size(ub_views) },
@@ -377,44 +382,44 @@ namespace RayGene3D
 
   void EnvironmentBroker::DestroyPass(uint32_t level)
   {
-    core->GetDevice()->DestroyPass(passes[level]);
-    passes[level].reset();
+    if (passes[level]) core.GetDevice().DestroyPass(*passes[level]);
+    passes[level] = nullptr;
   }
 
   void EnvironmentBroker::DestroyConfig(uint32_t level)
   {
-    passes[level]->DestroyConfig(configs[level]);
-    configs[level].reset();
+    passes[level]->DestroyConfig(*configs[level]);
+    configs[level] = nullptr;
   }
 
   void EnvironmentBroker::DestroyBatch(uint32_t level)
   {
-    configs[level]->DestroyBatch(batches[level]);
-    batches[level].reset();
+    configs[level]->DestroyBatch(*batches[level]);
+    batches[level] = nullptr;
   }
 
   void EnvironmentBroker::DestroySkyboxCubemap()
   {
-    core->GetDevice()->DestroyResource(skybox_cubemap);
-    skybox_cubemap.reset();
+    if (skybox_cubemap) core.GetDevice().DestroyResource(*skybox_cubemap);
+    skybox_cubemap = nullptr;
   }
 
   void EnvironmentBroker::DestroyReflectionMap()
   {
-    core->GetDevice()->DestroyResource(reflection_map);
-    reflection_map.reset();
+    if (reflection_map) core.GetDevice().DestroyResource(*reflection_map);
+    reflection_map = nullptr;
   }
 
   void EnvironmentBroker::DestroyConstantData(uint32_t level)
   {
-    core->GetDevice()->DestroyResource(constant_data[level]);
-    constant_data[level].reset();
+    if (constant_data[level]) core.GetDevice().DestroyResource(*constant_data[level]);
+    constant_data[level] = nullptr;
   }
 
   void EnvironmentBroker::DestroyArgumentList(uint32_t level)
   {
-    core->GetDevice()->DestroyResource(argument_list[level]);
-    argument_list[level].reset();
+    if (argument_list[level]) core.GetDevice().DestroyResource(*argument_list[level]);
+    argument_list[level] = nullptr;
   }
 
   EnvironmentBroker::EnvironmentBroker(Wrap& wrap)

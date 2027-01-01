@@ -96,6 +96,9 @@ include(cmake/CompilerOptions.cmake)
 
 # main.cpp creates a CAMetalLayer for both macOS graphics backends.
 if(APPLE)
+  target_compile_options(${NAME}-demo PRIVATE
+    $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>
+    $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc-exceptions>)
   set_source_files_properties(main.cpp PROPERTIES LANGUAGE OBJCXX SKIP_PRECOMPILE_HEADERS ON)
   target_link_libraries(${NAME}-demo PRIVATE
     "$<LINK_LIBRARY:FRAMEWORK,QuartzCore>"

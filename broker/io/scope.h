@@ -40,7 +40,7 @@ namespace RayGene3D
     class Scope
     {
     public:
-      const std::unique_ptr<Core>& core;
+      Core& core;
       const std::unique_ptr<Util>& util;
 
     public:
@@ -77,7 +77,7 @@ namespace RayGene3D
       void Export();
 
     public:
-      Scope(const std::unique_ptr<Core>& core, const std::unique_ptr<Util>& util);
+      Scope(Core& core, const std::unique_ptr<Util>& util);
       ~Scope();
     };
   }

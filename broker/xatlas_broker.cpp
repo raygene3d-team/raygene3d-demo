@@ -26,16 +26,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ================================================================================*/
 #include "xatlas_broker.h"
+#include "../raygene3d-wrap/handle.h"
 
 #include <xatlas/xatlas.h>
 
 
 namespace RayGene3D
 {
-  void XAtlasBroker::Initialize()
-  {
-  }
-
   void XAtlasBroker::Use()
   {
     //if (prop_maps->GetBool() == false) return;
@@ -46,7 +43,8 @@ namespace RayGene3D
     if (ins_array.size() > UINT32_MAX)
       throw std::length_error("too many instances for atlas");
 
-    const std::unique_ptr<xatlas::Atlas, decltype(&xatlas::Destroy)> atlas(xatlas::Create(), xatlas::Destroy);
+    using XAtlasHandle = UniqueHandle<xatlas::Atlas*, xatlas::Destroy>;
+    const XAtlasHandle atlas(xatlas::Create());
 
     for (const auto& instance : ins_array)
     {
@@ -215,10 +213,6 @@ namespace RayGene3D
     prop_illumination->SetObjectItem("atlas_size_x", prop_atlas_size_x);
     prop_illumination->SetObjectItem("atlas_size_y", prop_atlas_size_y);
     prop_illumination->SetObjectItem("atlas_layers", prop_atlas_layers);
-  }
-
-  void XAtlasBroker::Discard()
-  {
   }
 
   XAtlasBroker::XAtlasBroker(Wrap& wrap)

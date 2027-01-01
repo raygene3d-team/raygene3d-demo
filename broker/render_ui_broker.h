@@ -1,13 +1,15 @@
 #pragma once
 #include "../raygene3d-wrap/wrap.h"
+#include "../raygene3d-wrap/handle.h"
+#include <imgui/imgui.h>
 
 namespace RayGene3D
 {
+  using ImGuiContextHandle = UniqueHandle<ImGuiContext*, ImGui::DestroyContext>;
+
   class RenderUIBroker : public Broker
   {
-  protected:
-    std::shared_ptr<View> backbuffer_rtv;
-    std::shared_ptr<View> backbuffer_uav;
+    ImGuiContextHandle context;
 
   protected:
     std::shared_ptr<Property> prop_camera;
@@ -29,16 +31,16 @@ namespace RayGene3D
     static const uint32_t sub_limit{ 10 };
     static const uint32_t arg_limit{ 10 };
 
-    std::shared_ptr<Pass> pass;
-    std::shared_ptr<Batch> batch;
-    std::shared_ptr<Config> config;
+    Pass* pass{};
+    Batch* batch{};
+    Config* config{};
 
-    std::shared_ptr<Resource> proj_resource;
-    std::shared_ptr<Resource> font_resource;
+    Resource* proj_resource{};
+    Resource* font_resource{};
 
-    std::shared_ptr<Resource> vtx_resource;
-    std::shared_ptr<Resource> idx_resource;
-    std::shared_ptr<Resource> arg_resource;
+    Resource* vtx_resource{};
+    Resource* idx_resource{};
+    Resource* arg_resource{};
 
   protected:
     std::chrono::high_resolution_clock::time_point time;
@@ -48,9 +50,7 @@ namespace RayGene3D
     bool GetShowTestWindow() const { return show_test_window; }
 
   public:
-    void Initialize() override;
     void Use() override;
-    void Discard() override;
 
   public:
     void OnCursor(double xpos, double ypos);

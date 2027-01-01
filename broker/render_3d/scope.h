@@ -26,7 +26,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ================================================================================*/
 
-
 #pragma once
 #include "../raygene3d-wrap/wrap.h"
 
@@ -37,7 +36,7 @@ namespace RayGene3D
     class Scope
     {
     public:
-      const std::unique_ptr<Core>& core;
+      Core& core;
       const std::unique_ptr<Util>& util;
 
     public:
@@ -92,68 +91,61 @@ namespace RayGene3D
       //std::shared_ptr<Property> prop_reflection_probe;
 
     public:
-      SPtrView backbuffer_uav;
-      SPtrView backbuffer_rtv;
+      Resource* color_target{}; // 10-10-10-2 - color (GI+occlusion / material)
+      Resource* depth_target{}; // 32 - depth
+      Resource* shadow_map{};
 
-    public:
-      SPtrResource color_target; // 10-10-10-2 - color (GI+occlusion / material)
-      SPtrResource depth_target; // 32 - depth
-      SPtrResource shadow_map;
+      Resource* gbuffer_0_target{}; // 8-8-8-8 - albedo / metallic
+      Resource* gbuffer_1_target{}; // 8-8-8-8 - normal / smoothness
 
-      SPtrResource gbuffer_0_target; // 8-8-8-8 - albedo / metallic
-      SPtrResource gbuffer_1_target; // 8-8-8-8 - normal / smoothness
+      Resource* screen_data{};
+      Resource* camera_data{};
+      Resource* shadow_data{};
+      Resource* reflection_probe_data{};
 
-      SPtrResource screen_data;
-      SPtrResource camera_data;
-      SPtrResource shadow_data;
-      SPtrResource reflection_probe_data;
+      Resource& scene_buffer_vert;
+      Resource& scene_buffer_trng;
+      Resource& scene_buffer_inst;
+      //Resource* scene_vertices0{};
+      //Resource* scene_vertices1{};
+      //Resource* scene_vertices2{};
+      //Resource* scene_vertices3{};
 
-      SPtrResource scene_buffer_vert;
-      SPtrResource scene_buffer_trng;
-      SPtrResource scene_buffer_inst;
-      //SPtrResource scene_vertices0;
-      //SPtrResource scene_vertices1;
-      //SPtrResource scene_vertices2;
-      //SPtrResource scene_vertices3;
+      Resource& scene_array_aaam;
+      Resource& scene_array_snno;
+      Resource& scene_array_eeet;
+      //Resource& scene_array_aaam;
+      //Resource* scene_textures4{};
+      //Resource* scene_textures5{};
+      //Resource* scene_textures6{};
+      //Resource* scene_textures7{};
 
+      Resource& trace_buffer_inst;
+      Resource& trace_buffer_tbox;
+      Resource& trace_buffer_bbox;
 
-
-      SPtrResource scene_array_aaam;
-      SPtrResource scene_array_snno;
-      SPtrResource scene_array_eeet;
-      //SPtrResource scene_array_aaam;
-      //SPtrResource scene_textures4;
-      //SPtrResource scene_textures5;
-      //SPtrResource scene_textures6;
-      //SPtrResource scene_textures7;
-
-      SPtrResource trace_buffer_inst;
-      SPtrResource trace_buffer_tbox;
-      SPtrResource trace_buffer_bbox;
-
-      SPtrResource trace_buffer_vidx;
-      SPtrResource trace_buffer_tidx;
+      Resource& trace_buffer_vidx;
+      Resource& trace_buffer_tidx;
 
       //Copies of original resources bacause of DX11 limitations
-      SPtrResource trace_buffer_vert;
-      SPtrResource trace_buffer_trng;
-      SPtrResource trace_buffer_mlet;
-      
+      Resource& trace_buffer_vert;
+      Resource& trace_buffer_trng;
+      Resource& trace_buffer_mlet;
 
-      SPtrResource lightmaps_input;
-      SPtrResource lightmaps_accum;
-      SPtrResource lightmaps_final;
+      Resource& lightmaps_input;
+      Resource& lightmaps_accum;
+      Resource& lightmaps_final;
 
-      SPtrResource reflection_probe;
+      Resource* reflection_probe{};
 
-      SPtrResource screen_quad_vertices;
-      SPtrResource screen_quad_triangles;
+      Resource* screen_quad_vertices{};
+      Resource* screen_quad_triangles{};
 
-      SPtrResource skybox_cubemap;
-      SPtrResource reflection_map;
+      Resource& skybox_cubemap;
+      Resource& reflection_map;
 
-      SPtrResource graphic_arguments;
-      SPtrResource compute_arguments;
+      Resource* graphic_arguments{};
+      Resource* compute_arguments{};
 
     public:
       uint32_t shadow_resolution{ 4096 };
@@ -161,7 +153,6 @@ namespace RayGene3D
       glm::f32vec3 light_position{ -0.605f, 3.515f, 0.387f };
 
     protected:
-      void BindBackbuffer();
       void CreateColorTarget();
       void CreateDepthTarget();
       void CreateShadowMap();
@@ -173,34 +164,8 @@ namespace RayGene3D
       void CreateCameraData();
       void CreateShadowData();
 
-      void CreateSceneBufferVert();
-      void CreateSceneBufferTrng();
-      void CreateSceneBufferInst();
-
-      void CreateSceneArrayAAAM();
-      void CreateSceneArraySNNO();
-      void CreateSceneArrayEEET();
-
-      void CreateTraceBufferInst();
-      void CreateTraceBufferTBox();
-      void CreateTraceBufferBBox();
-
-      void CreateTraceBufferVIdx();
-      void CreateTraceBufferTIdx();
-      
-      void CreateTraceBufferTrng();
-      void CreateTraceBufferVert();
-      void CreateTraceBufferMlet();
-
-      void CreateLightmapsInput();
-      void CreateLightmapsAccum();
-      void CreateLightmapsFinal();
-
       void CreateScreenQuadVertices();
       void CreateScreenQuadTriangles();
-
-      void CreateSkyboxCubemap();
-      void CreateReflectionMap();
 
       void CreateGraphicArguments();
       void CreateComputeArguments();
@@ -217,40 +182,14 @@ namespace RayGene3D
       void DestroyCameraData();
       void DestroyShadowData();
 
-      void DestroySceneBufferVert();
-      void DestroySceneBufferTrng();
-      void DestroySceneBufferInst();
-
-      void DestroySceneArrayAAAM();
-      void DestroySceneArraySNNO();
-      void DestroySceneArrayEEET();
-
-      void DestroyTraceBufferInst();
-      void DestroyTraceBufferTBox();
-      void DestroyTraceBufferBBox();
-
-      void DestroyTraceBufferVIdx();
-      void DestroyTraceBufferTIdx();
-
-      void DestroyTraceBufferVert();
-      void DestroyTraceBufferTrng();
-      void DestroyTraceBufferMlet();
-
-      void DestroyLightmapsInput();
-      void DestroyLightmapsAccum();
-      void DestroyLightmapsFinal();
-
       void DestroyScreenQuadVertices();
       void DestroyScreenQuadTriangles();
-
-      void DestroySkyboxCubemap();
-      void DestroyReflectionMap();
 
       void DestroyGraphicArguments();
       void DestroyComputeArguments();
 
     public:
-      Scope(const std::unique_ptr<Core>& core, const std::unique_ptr<Util>& util);
+      Scope(Core& core, const std::unique_ptr<Util>& util);
       void Resize();
       ~Scope();
     };

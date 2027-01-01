@@ -285,7 +285,7 @@ namespace RayGene3D
     const auto items = prop_buffer_tbox->GetObjectItem("binary")->GetRawItems<Box>();
     const auto stride = sizeof(Box);
 
-    trace_buffer_tbox = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_tbox",
+    trace_buffer_tbox = &wrap.GetCore().GetDevice().CreateResource("trace_buffer_tbox",
       Resource::BufferDesc
       {
         Usage(USAGE_SHADER_RESOURCE),
@@ -302,7 +302,7 @@ namespace RayGene3D
     const auto items = prop_buffer_bbox->GetObjectItem("binary")->GetRawItems<Box>();
     const auto stride = sizeof(Box);
 
-    trace_buffer_bbox = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_bbox",
+    trace_buffer_bbox = &wrap.GetCore().GetDevice().CreateResource("trace_buffer_bbox",
       Resource::BufferDesc
       {
         Usage(USAGE_SHADER_RESOURCE),
@@ -319,7 +319,7 @@ namespace RayGene3D
     const auto items = prop_buffer_inst->GetObjectItem("binary")->GetRawItems<Instance>();
     const auto stride = sizeof(Instance);
 
-    trace_buffer_inst = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_inst",
+    trace_buffer_inst = &wrap.GetCore().GetDevice().CreateResource("trace_buffer_inst",
       Resource::BufferDesc
       {
         Usage(USAGE_SHADER_RESOURCE),
@@ -336,7 +336,7 @@ namespace RayGene3D
     const auto items = prop_buffer_trng->GetObjectItem("binary")->GetRawItems<Triangle>();
     const auto stride = sizeof(Triangle);
 
-    trace_buffer_trng = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_trng",
+    trace_buffer_trng = &wrap.GetCore().GetDevice().CreateResource("trace_buffer_trng",
       Resource::BufferDesc
       {
         Usage(USAGE_SHADER_RESOURCE | USAGE_RAYTRACING_INPUT),
@@ -353,7 +353,7 @@ namespace RayGene3D
     const auto items = prop_buffer_vert->GetObjectItem("binary")->GetRawItems<Vertex>();
     const auto stride = sizeof(Vertex);
 
-    trace_buffer_vert = wrap.GetCore()->GetDevice()->CreateResource("trace_buffer_vert",
+    trace_buffer_vert = &wrap.GetCore().GetDevice().CreateResource("trace_buffer_vert",
       Resource::BufferDesc
       {
         Usage(USAGE_SHADER_RESOURCE | USAGE_RAYTRACING_INPUT),
@@ -367,37 +367,38 @@ namespace RayGene3D
 
   void TraceBroker::DestroyTraceBufferTBox()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(trace_buffer_tbox);
-    trace_buffer_tbox.reset();
+    if (trace_buffer_tbox) wrap.GetCore().GetDevice().DestroyResource(*trace_buffer_tbox);
+    trace_buffer_tbox = nullptr;
   }
 
   void TraceBroker::DestroyTraceBufferBBox()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(trace_buffer_bbox);
-    trace_buffer_bbox.reset();
+    if (trace_buffer_bbox) wrap.GetCore().GetDevice().DestroyResource(*trace_buffer_bbox);
+    trace_buffer_bbox = nullptr;
   }
 
   void TraceBroker::DestroyTraceBufferInst()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(trace_buffer_inst);
-    trace_buffer_inst.reset();
+    if (trace_buffer_inst) wrap.GetCore().GetDevice().DestroyResource(*trace_buffer_inst);
+    trace_buffer_inst = nullptr;
   }
 
   void TraceBroker::DestroyTraceBufferTrng()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(trace_buffer_trng);
-    trace_buffer_trng.reset();
+    if (trace_buffer_trng) wrap.GetCore().GetDevice().DestroyResource(*trace_buffer_trng);
+    trace_buffer_trng = nullptr;
   }
 
   void TraceBroker::DestroyTraceBufferVert()
   {
-    wrap.GetCore()->GetDevice()->DestroyResource(trace_buffer_vert);
-    trace_buffer_vert.reset();
+    if (trace_buffer_vert) wrap.GetCore().GetDevice().DestroyResource(*trace_buffer_vert);
+    trace_buffer_vert = nullptr;
   }
 
 
-  void TraceBroker::Initialize()
+  void TraceBroker::Use()
   {
+    Device::RegistrationGuard registrations(wrap.GetCore().GetDevice());
     std::vector<Box> tbox_items;
     std::vector<Box> bbox_items;
 
@@ -427,30 +428,6 @@ namespace RayGene3D
 
     //CreateTraceBufferTBox();
     //CreateTraceBufferBBox();
-  }
-
-  void TraceBroker::Use()
-  {
-
-  }
-
-  void TraceBroker::Discard()
-  {
-    //DestroyTraceInstances();
-    //DestroyTraceTriangles();
-    //DestroyTraceVertices();
-
-    //DestroyTraceTBoxes();
-    //DestroyTraceBBoxes();
-
-    prop_buffer_tbox.reset();
-    prop_buffer_bbox.reset();
-
-    prop_buffer_inst.reset();
-    prop_buffer_trng.reset();
-    prop_buffer_vert.reset();
-
-    prop_scene.reset();
   }
 
   TraceBroker::TraceBroker(Wrap& wrap)

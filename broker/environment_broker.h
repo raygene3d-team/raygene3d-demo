@@ -48,27 +48,29 @@ namespace RayGene3D
     static const uint32_t levels{ 8u };
 
   protected:
-    const std::unique_ptr<Core>& core;
+    Core& core;
     const std::unique_ptr<Util>& util;
 
   protected:
-    SPtrPass passes[levels];
-    SPtrConfig configs[levels];
-    SPtrBatch batches[levels];
+    Pass* passes[levels]{};
+    Config* configs[levels]{};
+    Batch* batches[levels]{};
 
   protected:
-    //SPtrResource vtx_array;
-    //SPtrResource idx_array;
-    SPtrResource skybox_cubemap;
-    SPtrResource reflection_map;
-    SPtrResource constant_data[levels];
-    SPtrResource argument_list[levels];
+    //Resource* vtx_array{};
+    //Resource* idx_array{};
+    Resource* skybox_cubemap{};
+    Resource* reflection_map{};
+    Resource* constant_data[levels]{};
+    Resource* argument_list[levels]{};
 
 
   public:
-    void Initialize() override;
     void Use() override;
-    void Discard() override;
+
+  private:
+    void BuildMaps();
+    void ReleaseWork() noexcept;
 
   protected:
     void CreatePass(uint32_t level);

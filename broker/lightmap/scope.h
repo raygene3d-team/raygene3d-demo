@@ -26,7 +26,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ================================================================================*/
 
-
 #pragma once
 #include "../raygene3d-wrap/wrap.h"
 
@@ -37,7 +36,7 @@ namespace RayGene3D
     class Scope
     {
     public:
-      const std::unique_ptr<Core>& core;
+      Core& core;
       const std::unique_ptr<Util>& util;
 
     public:
@@ -63,45 +62,30 @@ namespace RayGene3D
       std::shared_ptr<Property> prop_atlas_layers;
 
     public:
-      SPtrResource screen_data;
+      Resource* screen_data{};
 
-      SPtrResource scene_buffer_inst;
-      SPtrResource scene_buffer_trng;
-      SPtrResource scene_buffer_vert;
+      Resource& scene_buffer_inst;
+      Resource& scene_buffer_trng;
+      Resource& scene_buffer_vert;
 
-      SPtrResource scene_array_aaam;
-      SPtrResource scene_array_snno;
-      SPtrResource scene_array_eeet;
+      Resource& scene_array_aaam;
+      Resource& scene_array_snno;
+      Resource& scene_array_eeet;
 
-      SPtrResource trace_buffer_tbox;
-      SPtrResource trace_buffer_bbox;
+      Resource& trace_buffer_tbox;
+      Resource& trace_buffer_bbox;
 
       //Copies of original resources bacause of DX11 limitations
-      SPtrResource trace_buffer_inst;
-      SPtrResource trace_buffer_trng;
-      SPtrResource trace_buffer_vert;
+      Resource& trace_buffer_inst;
+      Resource& trace_buffer_trng;
+      Resource& trace_buffer_vert;
 
-      SPtrResource lightmaps_input;
-      SPtrResource lightmaps_accum;
-      SPtrResource lightmaps_final;
+      Resource* lightmaps_input{};
+      Resource* lightmaps_accum{};
+      Resource* lightmaps_final{};
 
     protected:
       void CreateScreenData();
-
-      void CreateSceneBufferInst();
-      void CreateSceneBufferTrng();
-      void CreateSceneBufferVert();
-
-      void CreateSceneArrayAAAM();
-      void CreateSceneArraySNNO();
-      void CreateSceneArrayEEET();
-
-      void CreateTraceBufferTBox();
-      void CreateTraceBufferBBox();
-
-      void CreateTraceBufferInst();
-      void CreateTraceBufferTrng();
-      void CreateTraceBufferVert();
 
       void CreateLightmapsInput();
       void CreateLightmapsAccum();
@@ -110,27 +94,12 @@ namespace RayGene3D
     protected:
       void DestroyScreenData();
 
-      void DestroySceneBufferInst();
-      void DestroySceneBufferTrng();
-      void DestroySceneBufferVert();
-
-      void DestroySceneArrayAAAM();
-      void DestroySceneArraySNNO();
-      void DestroySceneArrayEEET();
-
-      void DestroyTraceBufferTBox();
-      void DestroyTraceBufferBBox();
-
-      void DestroyTraceBufferInst();
-      void DestroyTraceBufferTrng();
-      void DestroyTraceBufferVert();
-
       void DestroyLightmapsInput();
       void DestroyLightmapsAccum();
       void DestroyLightmapsFinal();
 
     public:
-      Scope(const std::unique_ptr<Core>& core, const std::unique_ptr<Util>& util);
+      Scope(Core& core, const std::unique_ptr<Util>& util);
       ~Scope();
     };
   }

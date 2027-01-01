@@ -288,9 +288,7 @@ namespace RayGene3D
 		};
 
   public:
-    void Initialize() override;
     void Use() override;
-    void Discard() override;
 
   public:
     PhotonmapBroker(Wrap& wrap);

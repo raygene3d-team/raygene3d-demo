@@ -37,9 +37,9 @@ namespace RayGene3D
     class NoShadow : public Mode
     {
     protected:
-      SPtrPass unshadowed_pass;
-      SPtrConfig unshadowed_config;
-      SPtrBatch unshadowed_batch;
+      Pass* unshadowed_pass{};
+      Config* unshadowed_config{};
+      Batch* unshadowed_batch{};
 
     protected:
       void CreateUnshadowedPass();

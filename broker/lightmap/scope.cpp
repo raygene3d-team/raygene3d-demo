@@ -26,7 +26,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ================================================================================*/
 
-
 #include "scope.h"
 
 namespace RayGene3D
@@ -79,7 +78,7 @@ namespace RayGene3D
 
     void Scope::CreateScreenData()
     {
-      screen_data = core->GetDevice()->CreateResource("lightmap_screen_data",
+      screen_data = &core.GetDevice().CreateResource("lightmap_screen_data",
         Resource::BufferDesc
         {
           Usage(USAGE_CONSTANT_DATA),
@@ -88,61 +87,6 @@ namespace RayGene3D
         },
         Resource::Hint(Resource::HINT_DYNAMIC_BUFFER)
         );
-    }
-
-    void Scope::CreateSceneBufferInst()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("scene_buffer_inst", scene_buffer_inst));
-    }
-
-    void Scope::CreateSceneBufferTrng()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("scene_buffer_trng", scene_buffer_trng));
-    }
-
-    void Scope::CreateSceneBufferVert()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("scene_buffer_vert", scene_buffer_vert));
-    }
-
-    void Scope::CreateTraceBufferTBox()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("trace_buffer_tbox", trace_buffer_tbox));
-    }
-
-    void Scope::CreateTraceBufferBBox()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("trace_buffer_bbox", trace_buffer_bbox));
-    }
-
-    void Scope::CreateTraceBufferInst()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("trace_buffer_inst", trace_buffer_inst));
-    }
-
-    void Scope::CreateTraceBufferTrng()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("trace_buffer_trng", trace_buffer_trng));
-    }
-
-    void Scope::CreateTraceBufferVert()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("trace_buffer_vert", trace_buffer_vert));
-    }
-
-    void Scope::CreateSceneArrayAAAM()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("scene_array_aaam", scene_array_aaam));
-    }
-
-    void Scope::CreateSceneArraySNNO()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("scene_array_snno", scene_array_snno));
-    }
-
-    void Scope::CreateSceneArrayEEET()
-    {
-      BLAST_ASSERT(core->GetDevice()->ObtainResource("scene_array_eeet", scene_array_eeet));
     }
 
     void Scope::CreateLightmapsInput()
@@ -184,7 +128,7 @@ namespace RayGene3D
         }
       }
 
-      lightmaps_input = core->GetDevice()->CreateResource("lightmaps_input",
+      lightmaps_input = &core.GetDevice().CreateResource("lightmaps_input",
         Resource::Tex2DDesc
         {
           Usage(USAGE_SHADER_RESOURCE),
@@ -208,7 +152,7 @@ namespace RayGene3D
 
       const auto raw = Raw(size_x * size_y * layers, glm::zero<glm::f32vec4>());
 
-      lightmaps_accum = core->GetDevice()->CreateResource("lightmaps_accum",
+      lightmaps_accum = &core.GetDevice().CreateResource("lightmaps_accum",
         Resource::Tex2DDesc
         {
           Usage(USAGE_UNORDERED_ACCESS | USAGE_SHADER_RESOURCE),
@@ -232,7 +176,7 @@ namespace RayGene3D
 
       const auto raw = Raw(size_x * size_y * layers, glm::zero<glm::f32vec4>());
 
-      lightmaps_final = core->GetDevice()->CreateResource("lightmaps_final",
+      lightmaps_final = &core.GetDevice().CreateResource("lightmaps_final",
         Resource::Tex2DDesc
         {
           Usage(USAGE_UNORDERED_ACCESS | USAGE_SHADER_RESOURCE),
@@ -248,97 +192,42 @@ namespace RayGene3D
 
     void Scope::DestroyScreenData()
     {
-      core->GetDevice()->DestroyResource(screen_data);
-      screen_data.reset();
-    }
-
-    void Scope::DestroySceneBufferInst()
-    {
-      core->GetDevice()->DestroyResource(scene_buffer_inst);
-      scene_buffer_inst.reset();
-    }
-
-    void Scope::DestroySceneBufferTrng()
-    {
-      core->GetDevice()->DestroyResource(scene_buffer_trng);
-      scene_buffer_trng.reset();
-    }
-
-    void Scope::DestroySceneBufferVert()
-    {
-      core->GetDevice()->DestroyResource(scene_buffer_vert);
-      scene_buffer_vert.reset();
-    }
-
-    void Scope::DestroyTraceBufferTBox()
-    {
-      core->GetDevice()->DestroyResource(trace_buffer_tbox);
-      trace_buffer_tbox.reset();
-    }
-
-    void Scope::DestroyTraceBufferBBox()
-    {
-      core->GetDevice()->DestroyResource(trace_buffer_bbox);
-      trace_buffer_bbox.reset();
-    }
-
-    void Scope::DestroyTraceBufferInst()
-    {
-      core->GetDevice()->DestroyResource(trace_buffer_inst);
-      trace_buffer_inst.reset();
-    }
-
-    void Scope::DestroyTraceBufferTrng()
-    {
-      core->GetDevice()->DestroyResource(trace_buffer_trng);
-      trace_buffer_trng.reset();
-    }
-
-    void Scope::DestroyTraceBufferVert()
-    {
-      core->GetDevice()->DestroyResource(trace_buffer_vert);
-      trace_buffer_vert.reset();
-    }
-
-    void Scope::DestroySceneArrayAAAM()
-    {
-      core->GetDevice()->DestroyResource(scene_array_aaam);
-      scene_array_aaam.reset();
-    }
-
-    void Scope::DestroySceneArraySNNO()
-    {
-      core->GetDevice()->DestroyResource(scene_array_snno);
-      scene_array_snno.reset();
-    }
-
-    void Scope::DestroySceneArrayEEET()
-    {
-      core->GetDevice()->DestroyResource(scene_array_eeet);
-      scene_array_eeet.reset();
+      if (screen_data) core.GetDevice().DestroyResource(*screen_data);
+      screen_data = nullptr;
     }
 
     void Scope::DestroyLightmapsInput()
     {
-      core->GetDevice()->DestroyResource(lightmaps_input);
-      lightmaps_input.reset();
+      if (lightmaps_input) core.GetDevice().DestroyResource(*lightmaps_input);
+      lightmaps_input = nullptr;
     }
 
     void Scope::DestroyLightmapsAccum()
     {
-      core->GetDevice()->DestroyResource(lightmaps_accum);
-      lightmaps_accum.reset();
+      if (lightmaps_accum) core.GetDevice().DestroyResource(*lightmaps_accum);
+      lightmaps_accum = nullptr;
     }
 
     void Scope::DestroyLightmapsFinal()
     {
-      core->GetDevice()->DestroyResource(lightmaps_final);
-      lightmaps_final.reset();
+      if (lightmaps_final) core.GetDevice().DestroyResource(*lightmaps_final);
+      lightmaps_final = nullptr;
     }
 
-    Scope::Scope(const std::unique_ptr<Core>& core, const std::unique_ptr<Util>& util)
+    Scope::Scope(Core& core, const std::unique_ptr<Util>& util)
       : core(core)
       , util(util)
+      , scene_buffer_inst(core.GetDevice().ObtainResource("scene_buffer_inst"))
+      , scene_buffer_trng(core.GetDevice().ObtainResource("scene_buffer_trng"))
+      , scene_buffer_vert(core.GetDevice().ObtainResource("scene_buffer_vert"))
+      , scene_array_aaam(core.GetDevice().ObtainResource("scene_array_aaam"))
+      , scene_array_snno(core.GetDevice().ObtainResource("scene_array_snno"))
+      , scene_array_eeet(core.GetDevice().ObtainResource("scene_array_eeet"))
+      , trace_buffer_tbox(core.GetDevice().ObtainResource("trace_buffer_tbox"))
+      , trace_buffer_bbox(core.GetDevice().ObtainResource("trace_buffer_bbox"))
+      , trace_buffer_inst(core.GetDevice().ObtainResource("trace_buffer_inst"))
+      , trace_buffer_trng(core.GetDevice().ObtainResource("trace_buffer_trng"))
+      , trace_buffer_vert(core.GetDevice().ObtainResource("trace_buffer_vert"))
     {
       prop_scene = util->GetStorage()->GetTree()->GetObjectItem("scene");
       {
@@ -361,53 +250,20 @@ namespace RayGene3D
         prop_atlas_layers = prop_illumination->GetObjectItem("limit");
       }
 
+      Device::RegistrationGuard registrations(core.GetDevice());
       CreateScreenData();
 
       CreateLightmapsInput();
       CreateLightmapsAccum();
       CreateLightmapsFinal();
 
-      CreateSceneBufferInst();
-      CreateSceneBufferTrng();
-      CreateSceneBufferVert();
-
-      CreateTraceBufferTBox();
-      CreateTraceBufferBBox();
-
-      CreateTraceBufferInst();
-      CreateTraceBufferTrng();
-      CreateTraceBufferVert();
-
-      CreateSceneArrayAAAM();
-      CreateSceneArraySNNO();
-      CreateSceneArrayEEET();
     }
 
     Scope::~Scope()
     {
-      //DestroySceneTextures0();
-      //DestroySceneTextures1();
-      //DestroySceneTextures2();
-      //DestroySceneTextures3();
-      //DestroySceneTextures4();
-      //DestroySceneTextures5();
-      //DestroySceneTextures6();
-      //DestroySceneTextures7();
-
-      //DestroyTraceInstances();
-      //DestroyTraceTriangles();
-      //DestroyTraceVertices();
-
-      //DestroyTraceTBoxes();
-      //DestroyTraceBBoxes();
-
-      //DestroySceneInstances();
-      //DestroySceneTriangles();
-      //DestroySceneVertices();
-
-      //DestroyLightmapsInput();
-      //DestroyLightmapsAccum();
-      //DestroyLightmapsFinal();
+      DestroyLightmapsInput();
+      DestroyLightmapsAccum();
+      DestroyLightmapsFinal();
 
       DestroyScreenData();
     }

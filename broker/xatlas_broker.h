@@ -54,9 +54,7 @@ namespace RayGene3D
     std::shared_ptr<Property> prop_atlas_layers;
 
   public:
-    void Initialize() override;
     void Use() override;
-    void Discard() override;
 
   public:
     XAtlasBroker(Wrap& wrap);

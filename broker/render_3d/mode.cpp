@@ -39,13 +39,13 @@ namespace RayGene3D
       const auto size_y = scope.prop_extent_y->GetUint();
       const auto layers = 1u;
 
-      const auto& geometry_color_target = scope.color_target->CreateView("render_3d_geometry_color_target",
+      auto& geometry_color_target = scope.color_target->CreateView("render_3d_geometry_color_target",
         Usage(USAGE_RENDER_TARGET)
       );
-      const auto& geometry_gbuffer_0_target = scope.gbuffer_0_target->CreateView("render_3d_geometry_gbuffer_0_target",
+      auto& geometry_gbuffer_0_target = scope.gbuffer_0_target->CreateView("render_3d_geometry_gbuffer_0_target",
         Usage(USAGE_RENDER_TARGET)
       );
-      const auto& geometry_gbuffer_1_target = scope.gbuffer_1_target->CreateView("render_3d_geometry_gbuffer_1_target",
+      auto& geometry_gbuffer_1_target = scope.gbuffer_1_target->CreateView("render_3d_geometry_gbuffer_1_target",
         Usage(USAGE_RENDER_TARGET)
       );
 
@@ -55,14 +55,14 @@ namespace RayGene3D
         { geometry_gbuffer_1_target, std::array<float, 4>{ 0.0f, 0.0f, 0.0f, 0.0f } },
       };
 
-      const auto& geometry_depth_target = scope.depth_target->CreateView("render_3d_geometry_depth_target",
+      auto& geometry_depth_target = scope.depth_target->CreateView("render_3d_geometry_depth_target",
         Usage(USAGE_DEPTH_STENCIL)
       );
       const Pass::DSAttachment ds_attachments[] = {
         geometry_depth_target, { 1.0f, std::nullopt },
       };
 
-      geometry_pass = scope.core->GetDevice()->CreatePass("render_3d_geometry_pass",
+      geometry_pass = &scope.core.GetDevice().CreatePass("render_3d_geometry_pass",
         Pass::TYPE_GRAPHIC,
         size_x,
         size_y,
@@ -140,7 +140,7 @@ namespace RayGene3D
       const auto meshlet_shader_name = std::string("render_3d_geom_meshlet.hlsl");
       const auto raster_shader_name = "render_3d_geom_raster.hlsl";
 
-      geometry_config = geometry_pass->CreateConfig("render_3d_geometry_config",
+      geometry_config = &geometry_pass->CreateConfig("render_3d_geometry_config",
         "./asset/shaders/", use_mesh_pipe ? meshlet_shader_name : raster_shader_name,
         compilation,
         { defines.data(), defines.size() },
@@ -162,7 +162,7 @@ namespace RayGene3D
       {
         for (auto i = 0u; i < count; ++i)
         {
-          //const auto& geometry_graphic_arguments = scope.graphic_arguments->CreateView("render_3d_geometry_graphic_argument_" + std::to_string(i),
+          //auto& geometry_graphic_arguments = scope.graphic_arguments->CreateView("render_3d_geometry_graphic_argument_" + std::to_string(i),
           //  Usage(USAGE_ARGUMENT_LIST),
           //  { sizeof(Batch::Graphic) * i, sizeof(Batch::Graphic) }
           //);
@@ -183,13 +183,13 @@ namespace RayGene3D
       {
         for (auto i = 0u; i < count; ++i)
         {
-          const std::shared_ptr<View> va_views[] = {
-            scope.scene_buffer_vert->CreateView("render_3d_geometry_vertices_" + std::to_string(i), Usage(USAGE_VERTEX_ARRAY)),
+          const ViewBinding va_views[] = {
+            scope.scene_buffer_vert.CreateView("render_3d_geometry_vertices_" + std::to_string(i), Usage(USAGE_VERTEX_ARRAY)),
           };
-          const std::shared_ptr<View> ia_views[] = {
-            scope.scene_buffer_trng->CreateView("render_3d_geometry_triangles_" + std::to_string(i), Usage(USAGE_INDEX_ARRAY)),
+          const ViewBinding ia_views[] = {
+            scope.scene_buffer_trng.CreateView("render_3d_geometry_triangles_" + std::to_string(i), Usage(USAGE_INDEX_ARRAY)),
           };
-          //const auto& geometry_graphic_arguments = scope.graphic_arguments->CreateView("render_3d_geometry_graphic_argument_" + std::to_string(i),
+          //auto& geometry_graphic_arguments = scope.graphic_arguments->CreateView("render_3d_geometry_graphic_argument_" + std::to_string(i),
           //  Usage(USAGE_ARGUMENT_LIST),
           //  { sizeof(Batch::Graphic) * i, sizeof(Batch::Graphic) }
           //);
@@ -211,63 +211,63 @@ namespace RayGene3D
         { Batch::Sampler::FILTERING_ANISOTROPIC, 16, Batch::Sampler::ADDRESSING_REPEAT, Batch::Sampler::COMPARISON_NEVER, {0.0f, 0.0f, 0.0f, 0.0f},-FLT_MAX, FLT_MAX, 0.0f },
         { Batch::Sampler::FILTERING_LINEAR, 1, Batch::Sampler::ADDRESSING_MIRROR, Batch::Sampler::COMPARISON_NEVER, {0.0f, 0.0f, 0.0f, 0.0f},-FLT_MAX, FLT_MAX, 0.0f } };
 
-      const auto& geometry_screen_data = scope.screen_data->CreateView("render_3d_geometry_screen_data",
+      auto& geometry_screen_data = scope.screen_data->CreateView("render_3d_geometry_screen_data",
         Usage(USAGE_CONSTANT_DATA)
       );
-      const auto& geometry_camera_data = scope.camera_data->CreateView("render_3d_geometry_camera_data",
+      auto& geometry_camera_data = scope.camera_data->CreateView("render_3d_geometry_camera_data",
         Usage(USAGE_CONSTANT_DATA)
       );
-      const auto& geometry_shadow_data = scope.shadow_data->CreateView("render_3d_geometry_shadow_data",
+      auto& geometry_shadow_data = scope.shadow_data->CreateView("render_3d_geometry_shadow_data",
         Usage(USAGE_CONSTANT_DATA)
       );
-      const std::shared_ptr<View> ub_views[] = {
+      const ViewBinding ub_views[] = {
         geometry_screen_data,
         geometry_camera_data,
         geometry_shadow_data,
       };
 
-      const auto& geometry_scene_instances = scope.scene_buffer_inst->CreateView("render_3d_geometry_scene_instances",
+      auto& geometry_scene_instances = scope.scene_buffer_inst.CreateView("render_3d_geometry_scene_instances",
         Usage(USAGE_CONSTANT_DATA),
         { 0, sizeof(Instance) }
       );
-      const std::shared_ptr<View> sb_views[] = {
+      const ViewBinding sb_views[] = {
         geometry_scene_instances
       };
 
-      const auto& geometry_scene_array_aaam = scope.scene_array_aaam->CreateView("render_3d_geometry_scene_array_aaam",
+      auto& geometry_scene_array_aaam = scope.scene_array_aaam.CreateView("render_3d_geometry_scene_array_aaam",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const auto& geometry_scene_array_snno = scope.scene_array_snno->CreateView("render_3d_geometry_scene_array_snno",
+      auto& geometry_scene_array_snno = scope.scene_array_snno.CreateView("render_3d_geometry_scene_array_snno",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const auto& geometry_scene_array_eeet = scope.scene_array_eeet->CreateView("render_3d_geometry_scene_array_eeet",
+      auto& geometry_scene_array_eeet = scope.scene_array_eeet.CreateView("render_3d_geometry_scene_array_eeet",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      //const auto& geometry_scene_textures3 = scope.scene_textures3->CreateView("render_3d_geometry_scene_textures3",
+      //auto& geometry_scene_textures3 = scope.scene_textures3->CreateView("render_3d_geometry_scene_textures3",
       //  Usage(USAGE_SHADER_RESOURCE)
       //);
-      //const auto& geometry_scene_textures4 = scope.scene_textures4->CreateView("render_3d_geometry_scene_textures4",
+      //auto& geometry_scene_textures4 = scope.scene_textures4->CreateView("render_3d_geometry_scene_textures4",
       //  Usage(USAGE_SHADER_RESOURCE)
       //);
-      //const auto& geometry_scene_textures5 = scope.scene_textures5->CreateView("render_3d_geometry_scene_textures5",
+      //auto& geometry_scene_textures5 = scope.scene_textures5->CreateView("render_3d_geometry_scene_textures5",
       //  Usage(USAGE_SHADER_RESOURCE)
       //);
-      //const auto& geometry_scene_textures6 = scope.scene_textures6->CreateView("render_3d_geometry_scene_textures6",
+      //auto& geometry_scene_textures6 = scope.scene_textures6->CreateView("render_3d_geometry_scene_textures6",
       //  Usage(USAGE_SHADER_RESOURCE)
       //);
-      //const auto& geometry_scene_textures7 = scope.scene_textures7->CreateView("render_3d_geometry_scene_textures7",
+      //auto& geometry_scene_textures7 = scope.scene_textures7->CreateView("render_3d_geometry_scene_textures7",
       //  Usage(USAGE_SHADER_RESOURCE)
       //);
-      const auto& geometry_reflection_map = scope.reflection_map->CreateView("render_3d_geometry_reflection_map",
+      auto& geometry_reflection_map = scope.reflection_map.CreateView("render_3d_geometry_reflection_map",
         Usage(USAGE_SHADER_RESOURCE),
         { 0u, size_t(-1) },
         { 0u, size_t(-1) },
         View::BIND_CUBEMAP_LAYER
       );
-      const auto& geometry_scene_lightmaps = scope.lightmaps_final->CreateView("render_3d_geometry_scene_lightmaps",
+      auto& geometry_scene_lightmaps = scope.lightmaps_final.CreateView("render_3d_geometry_scene_lightmaps",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const std::shared_ptr<View> ri_views[] = {
+      const ViewBinding ri_views[] = {
         geometry_scene_array_aaam,
         geometry_scene_array_snno,
         geometry_scene_array_eeet,
@@ -277,14 +277,14 @@ namespace RayGene3D
 
       if (use_mesh_pipe)
       {
-        const std::shared_ptr<View> rb_views[] = {
-          scope.trace_buffer_mlet->CreateView("render_3d_geometry_trace_meshlets", Usage(USAGE_SHADER_RESOURCE)),
-          scope.trace_buffer_vidx->CreateView("render_3d_geometry_trace_v_indices", Usage(USAGE_SHADER_RESOURCE)),
-          scope.trace_buffer_vert->CreateView("render_3d_geometry_trace_vertices", Usage(USAGE_SHADER_RESOURCE)),
-          scope.trace_buffer_tidx->CreateView("render_3d_geometry_trace_t_indices", Usage(USAGE_SHADER_RESOURCE)),
+        const ViewBinding rb_views[] = {
+          scope.trace_buffer_mlet.CreateView("render_3d_geometry_trace_meshlets", Usage(USAGE_SHADER_RESOURCE)),
+          scope.trace_buffer_vidx.CreateView("render_3d_geometry_trace_v_indices", Usage(USAGE_SHADER_RESOURCE)),
+          scope.trace_buffer_vert.CreateView("render_3d_geometry_trace_vertices", Usage(USAGE_SHADER_RESOURCE)),
+          scope.trace_buffer_tidx.CreateView("render_3d_geometry_trace_t_indices", Usage(USAGE_SHADER_RESOURCE)),
         };
 
-        geometry_batch = geometry_config->CreateBatch("render_3d_geometry_batch",
+        geometry_batch = &geometry_config->CreateBatch("render_3d_geometry_batch",
           { entities.data(), entities.size() },
           { samplers, std::size(samplers) },
           { ub_views, std::size(ub_views) },
@@ -297,7 +297,7 @@ namespace RayGene3D
       }
       else
       {
-        geometry_batch = geometry_config->CreateBatch("render_3d_geometry_batch",
+        geometry_batch = &geometry_config->CreateBatch("render_3d_geometry_batch",
           { entities.data(), entities.size() },
           { samplers, std::size(samplers) },
           { ub_views, std::size(ub_views) },
@@ -359,7 +359,7 @@ namespace RayGene3D
         }
       };
 
-      skybox_config = geometry_pass->CreateConfig("render_3d_skybox_config",
+      skybox_config = &geometry_pass->CreateConfig("render_3d_skybox_config",
         "./asset/shaders/", "render_3d_environment.hlsl",
         Config::Compilation(Config::COMPILATION_VERT | Config::COMPILATION_FRAG),
         { defines, std::size(defines) },
@@ -373,34 +373,34 @@ namespace RayGene3D
 
     void Mode::CreateSkyboxBatch()
     {
-      const auto& skybox_screen_quad_vertices = scope.screen_quad_vertices->CreateView("render_3d_skybox_screen_quad_vertices",
+      auto& skybox_screen_quad_vertices = scope.screen_quad_vertices->CreateView("render_3d_skybox_screen_quad_vertices",
         Usage(USAGE_VERTEX_ARRAY)
       );
-      const auto& skybox_screen_quad_triangles = scope.screen_quad_triangles->CreateView("render_3d_skybox_screen_quad_triangles",
+      auto& skybox_screen_quad_triangles = scope.screen_quad_triangles->CreateView("render_3d_skybox_screen_quad_triangles",
         Usage(USAGE_INDEX_ARRAY)
       );
       const Batch::Entity entities[] = {
         {{skybox_screen_quad_vertices}, {skybox_screen_quad_triangles}, nullptr, { 0u, 1u }, { 0u, 4u }, { 0u, 6u }}
       };
 
-      const auto& skybox_screen_data = scope.screen_data->CreateView("render_3d_skybox_screen_data",
+      auto& skybox_screen_data = scope.screen_data->CreateView("render_3d_skybox_screen_data",
         Usage(USAGE_CONSTANT_DATA)
       );
-      const auto& skybox_camera_data = scope.camera_data->CreateView("render_3d_skybox_camera_data",
+      auto& skybox_camera_data = scope.camera_data->CreateView("render_3d_skybox_camera_data",
         Usage(USAGE_CONSTANT_DATA)
       );
-      const std::shared_ptr<View> ub_views[] = {
+      const ViewBinding ub_views[] = {
         skybox_screen_data,
         skybox_camera_data,
       };
 
-      const auto& skybox_skybox_cubemap = scope.skybox_cubemap->CreateView("render_3d_skybox_skybox_cubemap",
+      auto& skybox_skybox_cubemap = scope.skybox_cubemap.CreateView("render_3d_skybox_skybox_cubemap",
         Usage(USAGE_SHADER_RESOURCE),
         { 0u, 1u },
         { 0u, 6u },
         View::BIND_CUBEMAP_LAYER
       );
-      const std::shared_ptr<View> ri_views[] = {
+      const ViewBinding ri_views[] = {
         skybox_skybox_cubemap,
       };
 
@@ -408,7 +408,7 @@ namespace RayGene3D
         { Batch::Sampler::FILTERING_NEAREST, 1, Batch::Sampler::ADDRESSING_REPEAT, Batch::Sampler::COMPARISON_NEVER, {0.0f, 0.0f, 0.0f, 0.0f},-FLT_MAX, FLT_MAX, 0.0f },
       };
 
-      skybox_batch = skybox_config->CreateBatch("render_3d_skybox_batch",
+      skybox_batch = &skybox_config->CreateBatch("render_3d_skybox_batch",
         { entities, std::size(entities) },
         { samplers, std::size(samplers) },
         { ub_views, std::size(ub_views) },
@@ -427,7 +427,7 @@ namespace RayGene3D
       const auto size_y = (scope.prop_extent_y->GetUint() + 7u) / 8u;
       const auto layers = 1u;
 
-      present_pass = scope.core->GetDevice()->CreatePass("render_3d_present_pass",
+      present_pass = &scope.core.GetDevice().CreatePass("render_3d_present_pass",
         Pass::TYPE_COMPUTE,
         size_x,
         size_y,
@@ -447,7 +447,7 @@ namespace RayGene3D
       //shader_ss << shader_fs.rdbuf();
       //shader_fs.close();
 
-      present_config = present_pass->CreateConfig("render_3d_present_config",
+      present_config = &present_pass->CreateConfig("render_3d_present_config",
         "./asset/shaders/", "render_3d_present.hlsl",
         Config::COMPILATION_COMP,
         {},
@@ -460,32 +460,32 @@ namespace RayGene3D
 
     void Mode::CreatePresentBatch()
     {
-      const auto& present_compute_arguments = scope.compute_arguments->CreateView("render_3d_present_compute_arguments",
+      auto& present_compute_arguments = scope.compute_arguments->CreateView("render_3d_present_compute_arguments",
         Usage(USAGE_ARGUMENT_LIST)
       );
       const Batch::Entity entities[] = {
         {{}, {}, present_compute_arguments}
       };
 
-      const auto& present_screen_data = scope.screen_data->CreateView("render_3d_present_screen_data",
+      auto& present_screen_data = scope.screen_data->CreateView("render_3d_present_screen_data",
         Usage(USAGE_CONSTANT_DATA)
       );
-      const std::shared_ptr<View> ub_views[] = {
+      const ViewBinding ub_views[] = {
         present_screen_data,
       };
 
-      const auto& present_color_target = scope.color_target->CreateView("render_3d_present_color_target",
+      auto& present_color_target = scope.color_target->CreateView("render_3d_present_color_target",
         Usage(USAGE_SHADER_RESOURCE)
       );
-      const std::shared_ptr<View> ri_views[] = {
+      const ViewBinding ri_views[] = {
         present_color_target,
       };
 
-      const std::shared_ptr<View> wi_views[] = {
-        scope.backbuffer_uav,
+      const ViewBinding wi_views[] = {
+        scope.core.GetDevice().GetScreen().ObtainView("backbuffer_ua_view"),
       };
 
-      present_batch = present_config->CreateBatch("render_3d_present_batch",
+      present_batch = &present_config->CreateBatch("render_3d_present_batch",
         { entities, std::size(entities) },
         {},
         { ub_views, std::size(ub_views) },
@@ -499,50 +499,50 @@ namespace RayGene3D
 
     void Mode::DestroyGeometryPass()
     {
-      scope.core->GetDevice()->DestroyPass(geometry_pass);
-      geometry_pass.reset();
+      if (geometry_pass) scope.core.GetDevice().DestroyPass(*geometry_pass);
+      geometry_pass = nullptr;
     }
 
     void Mode::DestroyGeometryBatch()
     {
-      geometry_config->DestroyBatch(geometry_batch);
-      geometry_batch.reset();
+      if (geometry_batch) geometry_config->DestroyBatch(*geometry_batch);
+      geometry_batch = nullptr;
     }
 
     void Mode::DestroyGeometryConfig()
     {
-      geometry_pass->DestroyConfig(geometry_config);
-      geometry_config.reset();
+      if (geometry_config) geometry_pass->DestroyConfig(*geometry_config);
+      geometry_config = nullptr;
     }
 
     void Mode::DestroySkyboxBatch()
     {
-      skybox_config->DestroyBatch(skybox_batch);
-      skybox_batch.reset();
+      if (skybox_batch) skybox_config->DestroyBatch(*skybox_batch);
+      skybox_batch = nullptr;
     }
 
     void Mode::DestroySkyboxConfig()
     {
-      geometry_pass->DestroyConfig(skybox_config);
-      skybox_config.reset();
+      if (skybox_config) geometry_pass->DestroyConfig(*skybox_config);
+      skybox_config = nullptr;
     }
 
     void Mode::DestroyPresentBatch()
     {
-      present_config->DestroyBatch(present_batch);
-      present_batch.reset();
+      if (present_batch) present_config->DestroyBatch(*present_batch);
+      present_batch = nullptr;
     }
 
     void Mode::DestroyPresentConfig()
     {
-      present_pass->DestroyConfig(present_config);
-      present_config.reset();
+      if (present_config) present_pass->DestroyConfig(*present_config);
+      present_config = nullptr;
     }
 
     void Mode::DestroyPresentPass()
     {
-      scope.core->GetDevice()->DestroyPass(present_pass);
-      present_pass.reset();
+      if (present_pass) scope.core.GetDevice().DestroyPass(*present_pass);
+      present_pass = nullptr;
     }
 
     Mode::Mode(Scope& scope, bool use_mesh_pipe)
